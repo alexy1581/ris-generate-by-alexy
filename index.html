@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#142b46">
+  <meta name="description" content="RIS GENERATE By Alexy: herramienta gratuita para preparar archivos RIS a partir de volúmenes de revistas OJS.">
+  <title>RIS GENERATE By Alexy</title>
+  <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <script src="assets/js/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="RIS GENERATE By Alexy, inicio">
+      <img src="assets/img/logo.svg" alt="" width="42" height="42">
+      <span><strong>RIS GENERATE</strong><small>BY ALEXY</small></span>
+    </a>
+    <nav class="header-nav" aria-label="Navegación principal">
+      <a href="#como-funciona">Cómo funciona</a>
+      <a href="#acerca">Acerca del proyecto</a>
+      <a class="github-link" href="https://github.com/" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow"><span class="status-dot"></span> HERRAMIENTA GRATUITA Y ABIERTA</span>
+        <h1>De un volumen OJS<br><span>a un archivo RIS.</span></h1>
+        <p>Prepara los registros bibliográficos de todos los artículos de un volumen de revista científica para su posterior importación en gestores y sistemas compatibles con RIS, incluido el flujo de trabajo de Dialnet.</p>
+        <div class="hero-points">
+          <span>✓ Un archivo por volumen</span>
+          <span>✓ Vista previa y revisión</span>
+          <span>✓ Sin cuenta de usuario</span>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="document-card">
+          <div class="doc-top"><span></span><span></span><span></span></div>
+          <div class="doc-label">BIBLIOGRAPHIC DATA</div>
+          <div class="doc-line wide"></div><div class="doc-line medium"></div>
+          <div class="doc-rule"></div>
+          <div class="doc-row"><b>TY</b><span>JOUR</span></div>
+          <div class="doc-row"><b>TI</b><span>Article title...</span></div>
+          <div class="doc-row"><b>AU</b><span>Author, A.</span></div>
+          <div class="doc-row"><b>DO</b><span>10.0000/example</span></div>
+          <div class="doc-footer">.RIS</div>
+        </div>
+        <div class="floating-chip">OJS → RIS</div>
+      </div>
+    </section>
+
+    <section class="workspace section-wrap" id="generador">
+      <div class="section-heading">
+        <div><span class="eyebrow">GENERADOR</span><h2>Procesar un volumen</h2></div>
+        <span class="version-pill">OJS 3.x · Enfoque multiplataforma</span>
+      </div>
+
+      <div class="generator-card">
+        <form id="volume-form" novalidate>
+          <label for="volume-url">URL del volumen OJS</label>
+          <div class="url-entry">
+            <span class="url-icon" aria-hidden="true">↗</span>
+            <input id="volume-url" name="volume-url" type="url" inputmode="url"
+              placeholder="https://revista.ejemplo.org/index.php/revista/issue/view/25"
+              autocomplete="url" required>
+            <button class="primary-button" type="submit" id="analyze-button">Analizar volumen <span aria-hidden="true">→</span></button>
+          </div>
+          <p class="field-help">Pega la dirección pública de la página del número o volumen de la revista.</p>
+          <div class="notice" role="note">
+            <span class="notice-icon">i</span>
+            <p>Esta primera versión contiene la interfaz y la estructura base. La conexión con OJS y la extracción real de artículos se incorporarán en la etapa 2.</p>
+          </div>
+          <div class="form-message" id="form-message" role="status" aria-live="polite"></div>
+        </form>
+      </div>
+
+      <div class="results-card" id="results-panel" aria-live="polite" hidden>
+        <div class="results-head">
+          <div><span class="eyebrow">VISTA PREVIA</span><h3>Datos del volumen</h3></div>
+          <span class="pending-pill">Conector pendiente</span>
+        </div>
+        <p id="results-message">La interfaz está preparada. La lectura de metadatos se habilitará en la siguiente etapa.</p>
+        <div class="empty-state"><span class="empty-icon">▤</span><strong>Aún no hay artículos</strong><span>Cuando se implemente el extractor, los artículos detectados aparecerán aquí para su revisión.</span></div>
+        <div class="results-actions">
+          <button class="secondary-button" type="button" disabled>Validar registros</button>
+          <button class="primary-button" type="button" disabled>Generar archivo RIS</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="features section-wrap" id="como-funciona">
+      <div class="section-heading centered">
+        <span class="eyebrow">FLUJO DE TRABAJO</span>
+        <h2>De la revista al archivo bibliográfico</h2>
+        <p>Un proceso pensado para simplificar la preparación de metadatos de revistas científicas.</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card"><span class="feature-number">01</span><div class="feature-icon">⌁</div><h3>Introduce el volumen</h3><p>Indica la URL pública del número de una revista gestionada con OJS.</p></article>
+        <article class="feature-card"><span class="feature-number">02</span><div class="feature-icon">▤</div><h3>Revisa los artículos</h3><p>Consulta la vista previa y corrige los metadatos antes de exportar.</p></article>
+        <article class="feature-card"><span class="feature-number">03</span><div class="feature-icon">⇩</div><h3>Genera el RIS</h3><p>Descarga un único archivo con los registros bibliográficos del volumen.</p></article>
+      </div>
+    </section>
+
+    <section class="about-band" id="acerca">
+      <div class="about-inner">
+        <div><span class="eyebrow light">PROYECTO ABIERTO</span><h2>Una herramienta para la comunidad editorial.</h2></div>
+        <p>RIS GENERATE By Alexy se plantea como un proyecto gratuito y de código abierto para apoyar a editores, equipos técnicos y gestores de revistas científicas.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand footer-brand" href="./"><img src="assets/img/logo.svg" alt="" width="34" height="34"><span><strong>RIS GENERATE</strong><small>BY ALEXY</small></span></a>
+    <p>Herramienta gratuita de apoyo a la gestión bibliográfica.</p>
+    <span>© <span id="current-year"></span> RIS GENERATE By Alexy</span>
+  </footer>
+</body>
+</html>
