@@ -1,6 +1,12 @@
 name = "ris-generate-by-alexy-worker"
 main = "index.js"
-compatibility_date = "2026-12-20"
+compatibility_date = "2026-12-21"
+compatibility_flags = ["global_fetch_strictly_public"]
+workers_dev = true
 
-[vars]
-ALLOWED_HOSTS = ""
+[[ratelimits]]
+name = "RIS_RATE_LIMITER"
+namespace_id = "20261221"
+[ratelimits.simple]
+limit = 120
+period = 60

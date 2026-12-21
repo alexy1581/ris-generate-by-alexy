@@ -1,5 +1,3 @@
-# Instalación
-Sigue las instrucciones de actualización y configuración del Worker descritas en el README de la raíz. Antes de sustituir archivos, puedes crear una copia de seguridad descargando el repositorio (Code → Download ZIP).
-GitHub Pages: https://alexy1581.github.io/ris-generate-by-alexy/
-Repositorio: https://github.com/alexy1581/ris-generate-by-alexy
-El Worker se despliega por separado: subir la carpeta worker a GitHub no lo ejecuta.
+# Instalación de la actualización pública 2.1
+
+Sigue README.md. Usa el Worker existente, conserva la configuración de GitHub Pages y no reemplaces assets/js/config.js. La variable ALLOWED_HOSTS ya no es necesaria. El binding RIS_RATE_LIMITER y el flag global_fetch_strictly_public forman parte de la configuración para el modo público.

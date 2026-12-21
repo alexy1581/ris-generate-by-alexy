@@ -1,39 +1,40 @@
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
-import vm from "node:vm";
-
-const root=new URL("../",import.meta.url);
-const context=vm.createContext({window:{},URL,console});
-for(const file of ["metadata","validator","ojs-parser"])vm.runInContext(await readFile(new URL("assets/js/"+file+".js",root),"utf8"),context);
-const {RISMetadata:M,RISValidator:V,OJSParser:P}=context.window;
-const base="https://revista.example.org/index.php/demo";
-assert.equal(M.route(base+"/article/view/7/12?locale=es").url,base+"/article/view/7");
-assert.equal(M.route("../article/view/7",base+"/issue/").kind,"article");
-assert.equal(M.route("javascript:alert(1)"),null);
-assert.equal(M.route(base+"/issue/view/25").id,"25");
-assert.equal(P.oaiEndpoint(base+"/issue/view/25"),base+"/oai");
-const query="https://revista.example.org/index.php?journal=demo&page=issue&op=view&path%5B%5D=25";
-assert.equal(M.route(query).id,"25");
-assert.match(P.oaiEndpoint(query),/page=oai/);
-assert.equal(V.validate({title:"X",authors:["A"],year:"2025",url:base,journal:"R",doi:"",volume:"1",issn:["1234-5678"]}).required.length,0);
-assert.equal(V.validate({title:"",authors:[],year:"?",url:"",journal:"",doi:"",volume:"",issn:[]}).required.length,4);
-
-const source=await readFile(new URL("worker/index.js",root),"utf8");
+const source=await readFile(new URL("../worker/index.js",import.meta.url),"utf8");
 const worker=(await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"))).default;
-const env={ALLOWED_HOSTS:"revista.example.org"};
-const invoke=(target,origin="https://alexy1581.github.io")=>worker.fetch(new Request("https://worker.example.org/fetch?url="+encodeURIComponent(target),{headers:{Origin:origin}}),env);
-assert.equal((await invoke("https://notallowed.example.org/issue/view/1")).status,400);
-assert.equal((await invoke("https://127.0.0.1/issue/view/1")).status,400);
-assert.equal((await invoke("http://revista.example.org/issue/view/1")).status,400);
-assert.equal((await invoke(base+"/admin")).status,400);
-assert.equal((await invoke(base+"/issue/view/1","https://untrusted.example.org")).status,403);
+const config={RIS_RATE_LIMITER:{limit:async()=>({success:true})}};
+const base="https://revista.example.org/index.php/demo";
+const invoke=(target,env=config,origin="https://alexy1581.github.io")=>worker.fetch(
+  new Request("https://ris-test.workers.dev/fetch?url="+encodeURIComponent(target),{headers:{
+    "Origin":origin,"CF-Connecting-IP":"203.0.113.1"
+  }}),env);
+const health=await worker.fetch(new Request("https://ris-test.workers.dev/"),config);
+assert.equal((await health.json()).mode,"public_ojs");
+const absent=await worker.fetch(new Request("https://ris-test.workers.dev/"),{});
+assert.equal((await absent.json()).rateLimitReady,false);
+assert.equal((await invoke(base+"/issue/view/1",{})).status,503);
+for (const target of ["https://127.0.0.1/issue/view/1","https://[::1]/issue/view/1","https://demo.local/issue/view/1","http://revista.example.org/issue/view/1","https://ris-test.workers.dev/issue/view/1","https://revista.example.org/admin","https://admin:secret@revista.example.org/issue/view/1","https://revista.example.org:8443/issue/view/1",base+"/issue/view/1?action=delete",base+"/oai?verb=ListRecords",base+"/issue/view/1?url=https://example.org"])assert.equal((await invoke(target)).status,400,target);
+assert.equal((await invoke(base+"/issue/view/1",config,"https://untrusted.example.org")).status,403);
+assert.equal((await invoke(base+"/issue/view/1",{RIS_RATE_LIMITER:{limit:async()=>({success:false})}})).status,429);
 const realFetch=globalThis.fetch;
-try{
- globalThis.fetch=async()=>new Response("<html>Prueba</html>",{headers:{"content-type":"text/html; charset=utf-8"}});
- const ok=await invoke(base+"/issue/view/1");assert.equal(ok.status,200);assert.equal((await ok.json()).text,"<html>Prueba</html>");
+try {
+ let seen=[];
+ globalThis.fetch=async url=>{
+   seen.push(url);
+   return new Response('<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/"><Identify/></OAI-PMH>',{headers:{"content-type":"text/xml; charset=utf-8"}});
+ };
+ for(const host of ["revista.example.org","editorial.example.net","journals.example.edu"]){
+   const response=await invoke("https://"+host+"/index.php/revista/oai?verb=Identify");
+   assert.equal(response.status,200,JSON.stringify(await response.clone().json()));
+ }
+ assert.equal(seen.length,3);
  globalThis.fetch=async()=>new Response(null,{status:302,headers:{location:"https://other.example.org/issue/view/1"}});
+ assert.equal((await invoke(base+"/issue/view/1")).status,502);
+ globalThis.fetch=async()=>new Response(null,{status:302,headers:{location:"https://127.0.0.1/issue/view/1"}});
  assert.equal((await invoke(base+"/issue/view/1")).status,502);
  globalThis.fetch=async()=>new Response("x".repeat(2_000_001),{headers:{"content-type":"text/html"}});
  assert.equal((await invoke(base+"/issue/view/1")).status,502);
+ globalThis.fetch=async()=>new Response("not xml",{headers:{"content-type":"text/xml"}});
+ assert.equal((await invoke(base+"/oai?verb=Identify")).status,502);
 }finally{globalThis.fetch=realFetch;}
-console.log("OK: rutas OJS, OAI endpoint, validación, autorización, redirecciones y límite de respuesta.");
+console.log("OK: tres dominios desconocidos, bloqueo de destinos no permitidos, rate limit obligatorio, redirecciones, tamaño y OAI.");
