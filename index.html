@@ -8,6 +8,10 @@
   <title>RIS GENERATE By Alexy</title>
   <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/css/styles.css">
+    <script src="assets/js/config.js" defer></script>
+  <script src="assets/js/metadata.js" defer></script>
+  <script src="assets/js/validator.js" defer></script>
+  <script src="assets/js/ojs-parser.js" defer></script>
   <script src="assets/js/app.js" defer></script>
 </head>
 <body>
@@ -19,7 +23,7 @@
     <nav class="header-nav" aria-label="Navegación principal">
       <a href="#como-funciona">Cómo funciona</a>
       <a href="#acerca">Acerca del proyecto</a>
-      <a class="github-link" href="https://github.com/" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      <a class="github-link" href="https://github.com/alexy1581/ris-generate-by-alexy" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
     </nav>
   </header>
 
@@ -27,8 +31,8 @@
     <section class="hero">
       <div class="hero-copy">
         <span class="eyebrow"><span class="status-dot"></span> HERRAMIENTA GRATUITA Y ABIERTA</span>
-        <h1>De un volumen OJS<br><span>a un archivo RIS.</span></h1>
-        <p>Prepara los registros bibliográficos de todos los artículos de un volumen de revista científica para su posterior importación en gestores y sistemas compatibles con RIS, incluido el flujo de trabajo de Dialnet.</p>
+        <h1>De un volumen OJS<br><span>a metadatos listos para RIS.</span></h1>
+        <p>Analiza el número de una revista OJS y revisa los metadatos bibliográficos de sus artículos antes de preparar la exportación para Dialnet.</p>
         <div class="hero-points">
           <span>✓ Un archivo por volumen</span>
           <span>✓ Vista previa y revisión</span>
@@ -55,7 +59,7 @@
     <section class="workspace section-wrap" id="generador">
       <div class="section-heading">
         <div><span class="eyebrow">GENERADOR</span><h2>Procesar un volumen</h2></div>
-        <span class="version-pill">OJS 3.x · Enfoque multiplataforma</span>
+        <span class="version-pill">OJS 3.x · Etapa 2</span>
       </div>
 
       <div class="generator-card">
@@ -71,24 +75,21 @@
           <p class="field-help">Pega la dirección pública de la página del número o volumen de la revista.</p>
           <div class="notice" role="note">
             <span class="notice-icon">i</span>
-            <p>Esta primera versión contiene la interfaz y la estructura base. La conexión con OJS y la extracción real de artículos se incorporarán en la etapa 2.</p>
+            <p>Consulta páginas públicas de OJS. Se utiliza el acceso directo cuando es posible y el intermediario configurado cuando el navegador bloquea la conexión. La descarga RIS se añadirá posteriormente.</p>
           </div>
           <div class="form-message" id="form-message" role="status" aria-live="polite"></div>
         </form>
       </div>
 
-      <div class="results-card" id="results-panel" aria-live="polite" hidden>
-        <div class="results-head">
-          <div><span class="eyebrow">VISTA PREVIA</span><h3>Datos del volumen</h3></div>
-          <span class="pending-pill">Conector pendiente</span>
+      <section class="results-card" id="results-panel" hidden>
+        <div class="results-head"><div><h3 id="volume-title">Artículos detectados</h3><p id="volume-summary" class="field-help"></p></div><span class="pending-pill" id="article-count">0 artículos</span></div>
+        <div id="diagnostics" role="status" aria-live="polite"></div>
+        <progress id="progress" hidden aria-label="Progreso del análisis"></progress>
+        <div class="table-wrap">
+          <table><thead><tr><th><input type="checkbox" id="select-all" aria-label="Seleccionar todos"></th><th>Título</th><th>Autores</th><th>Año</th><th>DOI</th><th>Validación</th><th>Acción</th></tr></thead><tbody id="articles-body"></tbody></table>
         </div>
-        <p id="results-message">La interfaz está preparada. La lectura de metadatos se habilitará en la siguiente etapa.</p>
-        <div class="empty-state"><span class="empty-icon">▤</span><strong>Aún no hay artículos</strong><span>Cuando se implemente el extractor, los artículos detectados aparecerán aquí para su revisión.</span></div>
-        <div class="results-actions">
-          <button class="secondary-button" type="button" disabled>Validar registros</button>
-          <button class="primary-button" type="button" disabled>Generar archivo RIS</button>
-        </div>
-      </div>
+        <div class="results-actions"><span class="field-help" id="selection-count"></span><button class="secondary-button" type="button" id="validate-button">Validar registros</button></div>
+      </section>
     </section>
 
     <section class="features section-wrap" id="como-funciona">
@@ -100,7 +101,7 @@
       <div class="feature-grid">
         <article class="feature-card"><span class="feature-number">01</span><div class="feature-icon">⌁</div><h3>Introduce el volumen</h3><p>Indica la URL pública del número de una revista gestionada con OJS.</p></article>
         <article class="feature-card"><span class="feature-number">02</span><div class="feature-icon">▤</div><h3>Revisa los artículos</h3><p>Consulta la vista previa y corrige los metadatos antes de exportar.</p></article>
-        <article class="feature-card"><span class="feature-number">03</span><div class="feature-icon">⇩</div><h3>Genera el RIS</h3><p>Descarga un único archivo con los registros bibliográficos del volumen.</p></article>
+        <article class="feature-card"><span class="feature-number">03</span><div class="feature-icon">⇩</div><h3>Valida los registros</h3><p>Comprueba los campos ausentes antes de generar el RIS en la siguiente etapa.</p></article>
       </div>
     </section>
 
@@ -117,5 +118,13 @@
     <p>Herramienta gratuita de apoyo a la gestión bibliográfica.</p>
     <span>© <span id="current-year"></span> RIS GENERATE By Alexy</span>
   </footer>
+  <dialog id="edit-dialog" aria-labelledby="edit-heading">
+    <form id="edit-form">
+      <h2 id="edit-heading">Editar metadatos</h2>
+      <p class="field-help">Los cambios se conservan durante el análisis actual. Introduce un valor por línea en los campos múltiples.</p>
+      <div class="edit-grid" id="edit-fields"></div>
+      <div class="results-actions"><button type="button" class="secondary-button" id="cancel-edit">Cancelar</button><button type="submit" class="primary-button">Guardar cambios</button></div>
+    </form>
+  </dialog>
 </body>
 </html>

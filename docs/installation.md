@@ -1,20 +1,5 @@
-# Instalación y publicación
-
-## Requisitos
-
-- Cuenta de GitHub.
-- Navegador web moderno.
-- No se requieren paquetes ni compilación para la etapa 1.
-
-## Publicación
-
-Sube todos los archivos a la raíz de un repositorio público. Después activa GitHub Pages desde `Settings → Pages`, eligiendo `Deploy from a branch`, rama `main` y carpeta `/ (root)`.
-
-## Comprobación
-
-Al abrir la URL publicada:
-- debe mostrarse la portada;
-- el formulario debe aceptar una URL HTTP o HTTPS;
-- al enviar una URL válida debe aparecer el panel informativo de etapa 2.
-
-La comprobación del formulario no significa que el volumen haya sido consultado ni que se hayan extraído artículos.
+# Instalación
+Sigue las instrucciones de actualización y configuración del Worker descritas en el README de la raíz. Antes de sustituir archivos, puedes crear una copia de seguridad descargando el repositorio (Code → Download ZIP).
+GitHub Pages: https://alexy1581.github.io/ris-generate-by-alexy/
+Repositorio: https://github.com/alexy1581/ris-generate-by-alexy
+El Worker se despliega por separado: subir la carpeta worker a GitHub no lo ejecuta.
