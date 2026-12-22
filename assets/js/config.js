@@ -1,6 +1,6 @@
-// URL HTTPS de tu Worker. Dejar vacía para probar solo el acceso directo.
+
 window.RIS_CONFIG = {
-  workerUrl: "",
+  workerUrl: "https://ris-generate-by-alexy-worker.alexy1581.workers.dev",
   preferredLanguage: "es",
   maxArticles: 250
 };
