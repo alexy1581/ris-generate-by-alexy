@@ -7,6 +7,7 @@ workers_dev = true
 [[ratelimits]]
 name = "RIS_RATE_LIMITER"
 namespace_id = "20261221"
+
 [ratelimits.simple]
 limit = 120
 period = 60
