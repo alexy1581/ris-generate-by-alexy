@@ -67,13 +67,15 @@
   const classLabel=type=>({article:"Artículo",research:"Artículo",review:"Artículo",editorial:"Editorial"})[type]||"";
   function normalize(a){
     const out={...a};
-    for(const key of ["title","year","journal","volume","issue","firstPage","lastPage","url","abstract","section","extractionWarning"])out[key]=text(a[key]);
+    for(const key of ["title","year","journal","volume","issue","firstPage","lastPage","url","abstract","section","subtitle","extractionWarning"])out[key]=text(a[key]);
     out.doi=doi(a.doi);out.language=lang(a.language);out.titleLanguage=lang(a.titleLanguage??a.language);out.abstractLanguage=lang(a.abstractLanguage);
     out.authors=unique((a.authors||[]).map(author));out.issn=unique(a.issn);
     out.titleVariants=variants([{text:out.title,lang:out.titleLanguage},...(a.titleVariants||[])]);
     out.abstractVariants=variants([{text:out.abstract,lang:out.abstractLanguage},...(a.abstractVariants||[])]);
     out.keywordVariants=variants(a.keywordVariants??(a.keywords||[]).map(t=>({text:t,lang:""})));
     out.keywords=unique(out.keywordVariants.map(v=>v.text));
+    out.references=(a.references||[]).map(text).filter(Boolean);
+    out.referencesStatus=out.references.length?"found":a.referencesStatus==="reviewed"?"reviewed":"unknown";
     out.type=Object.hasOwn(categories,a.type)?a.type:detectType(out.section);
     if(out.firstPage && !out.lastPage){
       const p=out.firstPage.match(/^([Ee]?\d+)\s*[-–—]\s*([Ee]?\d+)$/);
@@ -92,33 +94,62 @@
       omittedAbstracts:n.abstractVariants.filter(v=>!v.lang||baseLang(v.lang)!==baseLang(l)),
       omittedKeywords:n.keywordVariants.filter(v=>!v.lang||baseLang(v.lang)!==baseLang(l))};
   }
-  function serialize(records,{languageFormat="iso3",alternatives=false,workType=true}={}){
+  function serialize(records,{languageFormat="iso3",alternatives=false,workType=true,withCitations=false,bilingualTitle=false,sectionNote=false}={}){
     return records.map(raw=>{
       const a=localized(raw),lines=[];
       const add=(tag,value)=>{const v=text(value);if(v)lines.push(tag+"  - "+v);};
       add("TY","JOUR");
       // M3 es una etiqueta RIS de tipo de trabajo. El mapeo de la clase en NEXO debe probarse.
       if(workType)add("M3",classLabel(a.type));
-      add("TI",a.title);a.authors.forEach(x=>add("AU",x));
+      let title=a.title;
+      if(bilingualTitle){
+        const en=matching(a.titleVariants,"en")[0]?.text;
+        const sub=a.subtitle||(baseLang(a.language)!=="en"?en:"");
+        if(sub&&title&&!title.toLowerCase().includes(sub.toLowerCase()))title+=": "+sub;
+      }
+      add("TI",title);a.authors.forEach(x=>add("AU",x));
       add("T2",a.journal);add("PY",a.year);add("VL",a.volume);add("IS",a.issue);
       add("SP",a.firstPage);add("EP",a.lastPage);a.issn.forEach(x=>add("SN",x));
       add("DO",a.doi);add("UR",a.url);add("LA",languageCode(a.language,languageFormat));add("AB",a.abstract);
       a.keywords.forEach(x=>add("KW",x));
       // N1 conserva variantes como notas, no como descriptores o resúmenes nativos de NEXO.
-      if(alternatives){
+      if(alternatives&&!withCitations){
         for(const [label,arr,used] of [["Título alternativo",a.titleVariants,[a.title]],["Resumen alternativo",a.abstractVariants,[a.abstract]],["Descriptor alternativo",a.keywordVariants,a.keywords]]){
           const seen=new Set(used.filter(Boolean));
           for(const v of arr)if(!seen.has(v.text)){add("N1",label+(v.lang?" ["+(languageCode(v.lang)||v.lang)+"]":" [idioma sin confirmar]")+": "+v.text);seen.add(v.text);}
         }
       }
+      // El bloque de citas usa exactamente la variante N1 validada por Alexy.
+      // Las notas alternativas y de sección no se mezclan con las referencias.
+      if(sectionNote&&!withCitations&&a.section)add("N1","Sección editorial: "+a.section);
+      if(withCitations&&a.references.length){
+        // Evitar que una referencia que empiece por una etiqueta RIS se interprete como un campo nuevo.
+        const refs=a.references.map(r=>/^[A-Z0-9]{2}\s+-/.test(r)?" "+r:r);
+        refs.forEach((ref,i)=>lines.push((i===0?"N1  - References: ":"")+ref+(i<refs.length-1?"; ":"")));
+      }
       lines.push("ER  - ");return lines.join("\r\n");
     }).join("\r\n\r\n")+(records.length?"\r\n":"");
   }
-  function fileName(a, count, fallback=""){
+  function fileName(a, count, fallback="",withCitations=false){
     const parts=[a?.journal||fallback||"revista",a?.year,a?.volume?"vol-"+a.volume:"",a?.issue?"num-"+a.issue:"",count===1?"1-registro":count+"-registros"];
     if(count===1 && a?.title)parts.push(a.title.slice(0,45));
-    return ("RIS_"+parts.filter(Boolean).join("_")).normalize("NFD").replace(/\p{M}/gu,"").replace(/[^a-zA-Z0-9_-]+/g,"-").replace(/-+/g,"-").slice(0,145).replace(/[-_]+$/,"")+".ris";
+    return ("RIS_"+parts.filter(Boolean).join("_")).normalize("NFD").replace(/\p{M}/gu,"").replace(/[^a-zA-Z0-9_-]+/g,"-").replace(/-+/g,"-").slice(0,withCitations?135:145).replace(/[-_]+$/,"")+(withCitations?"_con-citas":"")+".ris";
   }
-  const api={text,unique,lang,baseLang,languageCode,matching,classLabel,doi,author,variants,normalize,localized,serialize,fileName,detectType,categories};
+  function sectionGroups(records){
+    const groups=new Map();
+    for(const a of records){
+      const name=text(a.section), key=name?name.normalize("NFC").toLocaleLowerCase("es"):"";
+      if(!groups.has(key))groups.set(key,{key,label:name||"Sin sección identificada",articles:[]});
+      groups.get(key).articles.push(a);
+    }
+    return [...groups.values()];
+  }
+  function linkCsv(records){
+    const field=v=>{let s=text(v);if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+    const header=["Sección editorial","Título","DOI","URL del artículo","Referencias detectadas"];
+    return "\uFEFF"+[header,...records.map(raw=>{const a=normalize(raw);return [a.section,a.title,a.doi,a.url,a.references.length];})]
+      .map(r=>r.map(field).join(";")).join("\r\n")+"\r\n";
+  }
+  const api={sectionGroups,linkCsv,text,unique,lang,baseLang,languageCode,matching,classLabel,doi,author,variants,normalize,localized,serialize,fileName,detectType,categories};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;else window.RISExport=api;
 })();

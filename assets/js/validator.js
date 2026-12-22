@@ -29,6 +29,9 @@
     }else if(a.omittedKeywords.some(v=>!v.lang))warnings.push("Se omiten descriptores sin idioma confirmado; revisa su idioma en Editar.");
 
     if([a.title,a.abstract,...a.authors,...a.titleVariants.map(x=>x.text),...a.abstractVariants.map(x=>x.text)].some(x=>/\uFFFD|&(?:amp|lt|gt|quot|#\w+);/.test(x)))warnings.push("Posibles caracteres dañados o entidades sin resolver");
+    if(options.withCitations&&!a.references.length&&a.referencesStatus!=="reviewed")warnings.push("No se detectaron referencias; revisa la bibliografía pública o indícalas en Editar.");
+    if(options.withCitations&&a.references.some(x=>x.includes(";")))warnings.push("Hay puntos y coma dentro de referencias. El importador NEXO podría interpretarlos como separadores.");
+    if(options.sectionNote&&!options.withCitations&&!a.section)warnings.push("Sin sección editorial identificada.");
     if(a.extractionWarning)warnings.push(a.extractionWarning);
     return {required,warnings};
   }

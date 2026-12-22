@@ -1,38 +1,27 @@
-# Guía de instalación para principiantes
+# Instalación — etapa 3.2
 
-## A. Para Alexy: actualizar el proyecto que ya funciona
+## Actualizar el proyecto ya creado
 
-1. Descarga y descomprime el ZIP en Windows (clic derecho → Extraer todo).
-2. Abre la carpeta descomprimida. Debe verse index.html junto a assets, docs, tests, examples y worker.
-3. Abre https://github.com/alexy1581/ris-generate-by-alexy. Verifica que estás en la rama main.
-4. Para conservar un respaldo, pulsa Code → Download ZIP y guárdalo en una carpeta diferente.
-5. En GitHub pulsa Add file → Upload files. Arrastra index.html, assets, docs, tests, examples y README.md. NO arrastres worker, ya configurado. Si GitHub muestra cambios en archivos existentes es normal.
-6. Escribe «Etapa 3.1: idiomas y clase RIS» en el mensaje de commit. Confirma directamente en main si tienes permiso.
-7. En Settings → Pages conserva la configuración de la rama main, carpeta / (root). En Actions revisa que el despliegue de Pages concluya correctamente.
-8. Abre https://alexy1581.github.io/ris-generate-by-alexy/ y pulsa Ctrl+F5. Busca Etapa 3 · v3.1.0.
-9. Abre https://ris-generate-by-alexy-worker.alexy1581.workers.dev/ y confirma status: ready, mode: public_ojs y rateLimitReady: true. No lo modifiques si está listo.
-10. Analiza una revista de los ejemplos de README. Revisa cada fila, selecciona los artículos y descarga el RIS.
+1. Descarga una copia del repositorio en https://github.com/alexy1581/ris-generate-by-alexy (Code → Download ZIP).
+2. Descarga y extrae el ZIP 3.2 en Windows. Entra en la carpeta hasta que veas index.html, assets y worker.
+3. Abre el repositorio, rama main, pulsa Add file → Upload files. Arrastra index.html, assets, docs, tests, examples, README.md y worker. Conserva .nojekyll y LICENSE. No subas el ZIP ni una carpeta envolvente.
+4. Commit changes: «Etapa 3.2: selección editorial y referencias». Confirma en main.
+5. En GitHub: Settings → Pages, conserva main y /(root). Actions muestra la publicación.
+6. En Cloudflare: Workers & Pages → ris-generate-by-alexy-worker → Settings → Builds, conserva repositorio alexy1581/ris-generate-by-alexy, rama main, Root directory worker, Build command vacío, Deploy command npx wrangler@latest deploy. No deshabilites builds. Verifica el despliegue en Deployments.
+7. Espera que ambos despliegues terminen. Endpoint https://ris-generate-by-alexy-worker.alexy1581.workers.dev/ debe indicar version 3.2.0, status ready, mode public_ojs, rateLimitReady true.
+8. Abre https://alexy1581.github.io/ris-generate-by-alexy/ y pulsa Ctrl+F5; verifica Etapa 3 · v3.2.0.
 
-Si Cloudflare inicia otro build al confirmar en GitHub, es por la conexión automática ya configurada. La etapa 3.1 cambia solo el frontend; el código y el archivo wrangler deben permanecer iguales en el repositorio.
+**Importante:** a diferencia de la 3.1, es necesario actualizar worker/index.js. El Worker anterior descartaba las secciones y referencias durante la proyección de páginas. No hay que crear otro Worker, añadir dominios, cambiar tokens o eliminar protecciones. Si la conexión automática no despliega, revisa Builds/Deployments y reintenta el build del commit de main.
 
-## B. Instalación de cero (solo si no existe Worker)
+## Instalación de cero (otra cuenta)
 
-Sube todos los archivos de este ZIP, incluida la carpeta worker, a la raíz de un repositorio de GitHub. Publica GitHub Pages desde main, / (root).
+Sube todos los ficheros y conserva LICENSE. Habilita GitHub Pages (main, root). Nombre del Worker en worker/wrangler.toml, procedencia permitida APP_ORIGIN en worker/index.js, y URL del Worker en assets/js/config.js tienen que corresponder a tu cuenta. En Cloudflare conecta el repo y configura raíz worker y npx wrangler@latest deploy. Conserva la protección RIS_RATE_LIMITER y el flag de destino público; configura el namespace ID con un valor disponible específico del Worker. No publiques tokens ni cambies el código a proxy de propósito general.
 
-Para usar otra cuenta, cambia la URL de GitHub y la constante APP_ORIGIN en worker/index.js para que coincida con la procedencia de tu Página GitHub; cambia name en worker/wrangler.toml y workerUrl en assets/js/config.js por las direcciones de tu despliegue.
+Alternativa para quien trabaja localmente con Node.js: en worker, npx wrangler@latest login y npx wrangler@latest deploy. La configuración del plan y su consumo se revisan en Cloudflare.
 
-En el panel de Cloudflare, Workers & Pages, crea un Worker de código y conecta el repositorio. Configura la rama main, directorio raíz de compilación worker, comando de construcción vacío y comando de despliegue `npx wrangler@latest deploy`. Verifica que el nombre coincida con worker/wrangler.toml. El fichero incluye la configuración de rate limiter: RIS_RATE_LIMITER, ID 20261221, 120 solicitudes por 60 segundos y el flag global_fetch_strictly_public. No compartas el ID con un límite ajeno. Mantén el plan gratuito y supervisa el consumo.
+## Diagnóstico
 
-Alternativa local: instala Node.js LTS, abre CMD en la carpeta worker y ejecuta `npx wrangler@latest login`, luego `npx wrangler@latest deploy`. Comprueba status ready y rateLimitReady true. Nunca publiques tokens en GitHub.
-
-Documentación de Cloudflare:
-- https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/
-- https://developers.cloudflare.com/workers/platform/limits/
-
-## C. Si algo falla
-
-- Versión antigua: espera el build de Pages y recarga Ctrl+F5.
-- Fallo de conexión: verifica que el workerUrl es correcto y que el Worker devuelve el estado ready. No desactives la seguridad.
-- Revista inaccesible: confirma una URL pública HTTPS de /issue/view/ID. Algunas instalaciones no admiten extracción automatizada.
-- Sin descarga: consulta el detalle de validación; corrige errores, revisa avisos y marca las confirmaciones requeridas.
-- Archivo en Descargas: los navegadores pueden preguntar dónde guardarlo. Ábrelo con Bloc de notas en UTF-8.
+- Versión anterior: verifica build de Pages y recarga.
+- Falta sección/referencias: verifica Worker 3.2.0. Algunas revistas usan plantillas no reconocidas u ocultan bibliografía en el PDF; usa Editar.
+- Rate limit/HTTP: espera, vuelve a probar y comprueba acceso público; no deshabilites protecciones.
+- Exportación: corrige errores, selecciona y confirma avisos. El CSV auxiliar no se importa como RIS.

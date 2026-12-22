@@ -9,7 +9,7 @@
     ["type","Tipo de publicación","type"],["section","Sección original (si está disponible)"],
     ["abstract","Resumen","long"],["abstractLanguage","Idioma del resumen (confirma es, en, pt…)"],["keywordVariants","Descriptores por idioma (es | palabra clave, una por línea)","variants"],
     ["titleVariants","Títulos alternativos (idioma | texto, uno por línea)","variants"],
-    ["abstractVariants","Resúmenes alternativos (idioma | texto, uno por línea)","variants"]
+    ["abstractVariants","Resúmenes alternativos (idioma | texto, uno por línea)","variants"],["subtitle","Subtítulo publicado (opcional)"],["references","Referencias bibliográficas (una por línea)","list"]
   ];
   $("current-year").textContent=new Date().getFullYear();
   const els={};
@@ -25,11 +25,15 @@
     const el=$("diagnostics");el.className="diagnostic "+kind;el.textContent=message;
   }
   const selected=()=>articles.filter(a=>a.selected);
-  const options=()=>({languageFormat:$("export-language").value,alternatives:$("export-alternatives").checked,workType:$("export-work-type").checked});
+  const options=()=>({withCitations:$("export-mode").value==="citations",bilingualTitle:$("export-bilingual").checked,sectionNote:$("export-section-note").checked,languageFormat:$("export-language").value,alternatives:$("export-alternatives").checked,workType:$("export-work-type").checked});
   function refreshExport(){
     prepared=null;$("preview-panel").hidden=true;$("ris-preview").value="";
     $("export-consent").checked=false;$("partial-consent").checked=false;
     const records=selected(),n=records.length;
+    const citationMode=$("export-mode").value==="citations";
+    $("export-alternatives").disabled=citationMode;$("export-section-note").disabled=citationMode;
+    const referenceCount=records.reduce((sum,a)=>sum+a.references.length,0);
+    $("citations-summary").textContent=referenceCount+" referencias en "+records.filter(a=>a.references.length).length+" de "+n+" artículos seleccionados."+(citationMode?" Se incluirán como N1 - References:.":" No se incluirán en el RIS normal.");
     $("export-panel").hidden=loading||articles.length===0;
     $("export-count").textContent=n+" registro(s)";
     const result=V.validateSelection(records,options());
@@ -52,7 +56,29 @@
   function updateExportButtons(){
     const valid=prepared&&prepared.records.length&&!prepared.errors&&!loading;
     $("preview-button").disabled=!valid;
+    $("download-links").disabled=!prepared||!prepared.records.length||loading;
     $("download-button").disabled=!valid||(prepared.warnings&&!$("export-consent").checked)||(partial&&!$("partial-consent").checked);
+  }
+  function renderSections(){
+    const list=$("section-list");list.replaceChildren();
+    const groups=R.sectionGroups(articles);
+    $("section-panel").hidden=loading||!articles.length;
+    let selectedGroups=0;
+    for(const group of groups){
+      const count=group.articles.filter(a=>a.selected).length;
+      if(count)selectedGroups++;
+      const label=document.createElement("label");label.className="section-option";
+      const box=document.createElement("input");box.type="checkbox";
+      box.checked=count===group.articles.length;box.indeterminate=count>0&&count<group.articles.length;
+      box.setAttribute("aria-label","Seleccionar sección "+group.label);
+      box.disabled=loading;
+      box.addEventListener("change",()=>{group.articles.forEach(a=>a.selected=box.checked);$("select-type").value="custom";render();});
+      const name=document.createElement("span");name.textContent=group.label;
+      const summary=document.createElement("small");summary.textContent=count+"/"+group.articles.length;
+      label.append(box,name,summary);list.append(label);
+    }
+    $("section-summary").textContent=selectedGroups+" de "+groups.length+" grupos con artículos seleccionados."+
+      (groups.some(g=>!g.key)?" Los artículos sin sección identificada pueden revisarse en Editar.":"");
   }
   function updateSelection(){
     const n=selected().length;
@@ -61,7 +87,7 @@
     $("select-all").indeterminate=n>0&&n<articles.length;
     $("validate-button").disabled=!n||loading;
     $("select-type").disabled=!articles.length||loading;
-    refreshExport();
+    renderSections();refreshExport();
   }
   function render(){
     const body=$("articles-body");body.replaceChildren();
@@ -72,7 +98,7 @@
       c.addEventListener("change",()=>{a.selected=c.checked;$("select-type").value="custom";updateSelection();});cell(c);
       const title=document.createElement("div");const b=document.createElement("strong");b.textContent=a.title||"Título no disponible";title.append(b);
       const small=document.createElement("small");small.textContent=[a.language,a.source,a.titleVariants.length>1?a.titleVariants.length+" títulos":""].filter(Boolean).join(" · ");title.append(small);cell(title);
-      cell(a.authors.join("; ")||"—");cell(a.year||"—");cell(a.doi||"—");cell(R.categories[a.type]||R.categories.unknown);
+      cell(a.authors.join("; ")||"—");cell(a.year||"—");cell(a.doi||"—");cell(a.section||"Sin sección identificada");cell(R.categories[a.type]||R.categories.unknown);cell(a.references.length?a.references.length:(a.referencesStatus==="reviewed"?"0":"No detectadas"));
       const v=V.validate(a,options()),count=v.required.length+v.warnings.length;
       const status=document.createElement("span");status.className=v.required.length?"state error":count?"state warning":"state success";status.textContent=v.required.length?v.required.length+" error(es)":count?count+" aviso(s)":"Correcto";
       status.title=[...v.required,...v.warnings].join("; ");cell(status);
@@ -91,6 +117,7 @@
       const main=key==="titleVariants"?a.title:key==="abstractVariants"?a.abstract:null;
       els[key].value=type==="variants"?(a[key]||[]).filter(x=>main===null||x.text!==main||R.baseLang(x.lang)!==R.baseLang(key==="titleVariants"?a.titleLanguage:a.abstractLanguage)).map(x=>(x.lang||"")+" | "+x.text).join("\n"):type==="list"?a[key].join("\n"):a[key]||"";
     }
+    $("edit-no-references").checked=a.referencesStatus==="reviewed"&&!a.references.length;
     $("edit-dialog").showModal();
   }
   $("edit-form").addEventListener("submit",e=>{
@@ -101,8 +128,10 @@
       else if(type==="variants")a[key]=raw.split(/\r?\n/).filter(Boolean).map(line=>{const pos=line.indexOf("|");return pos<0?{lang:"",text:line.trim()}:{lang:line.slice(0,pos).trim(),text:line.slice(pos+1).trim()};}).filter(x=>x.text);
       else a[key]=raw;
     }
+    a.referencesStatus=a.references.length?"found":$("edit-no-references").checked?"reviewed":"unknown";
     a.languageConflict=false;articles[editing]=R.normalize(a);$("edit-dialog").close();$("select-type").value="custom";render();diag("Cambios guardados en este análisis.","success");
   });
+  for(const [id,checked] of [["sections-all",true],["sections-none",false]])$(id).addEventListener("click",()=>{articles.forEach(a=>a.selected=checked);$("select-type").value=checked?"all":"custom";render();});
   $("cancel-edit").addEventListener("click",()=>$("edit-dialog").close());
   $("select-all").addEventListener("change",e=>{articles.forEach(a=>a.selected=e.target.checked);$("select-type").value=e.target.checked?"all":"custom";render();});
   $("select-type").addEventListener("change",e=>{const type=e.target.value;if(type==="custom")return;articles.forEach(a=>a.selected=type==="all"||a.type===type);render();});
@@ -111,12 +140,12 @@
     const errors=v.reduce((s,x)=>s+x.required.length,0),warnings=v.reduce((s,x)=>s+x.warnings.length,0);
     diag("Validación: "+records.length+" artículos, "+errors+" errores y "+warnings+" avisos. Consulta el detalle de exportación.",errors?"error":warnings?"warning":"success");refreshExport();
   });
-  for(const id of ["export-language","export-alternatives","export-work-type"])$(id).addEventListener("change",refreshExport);
+  for(const id of ["export-mode","export-language","export-alternatives","export-work-type","export-bilingual","export-section-note"])$(id).addEventListener("change",refreshExport);
   for(const id of ["export-consent","partial-consent"])$(id).addEventListener("change",updateExportButtons);
   function showPreview(){
     if(!prepared||prepared.errors||!prepared.records.length)return null;
     const data=R.serialize(prepared.records,prepared.options);
-    const filename=R.fileName(prepared.records[0],prepared.records.length,activeIssue.journal);
+    const filename=R.fileName(prepared.records[0],prepared.records.length,activeIssue.journal,prepared.options.withCitations);
     $("ris-preview").value=data;$("filename-preview").textContent=filename+" · "+new Blob([data]).size+" bytes";
     $("preview-panel").hidden=false;return {data,filename};
   }
@@ -127,6 +156,13 @@
     const url=URL.createObjectURL(new Blob([file.data],{type:"application/x-research-info-systems;charset=utf-8"}));
     const a=document.createElement("a");a.href=url;a.download=file.filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
     diag("Archivo RIS preparado para descargar: "+file.filename,"success");
+  });
+  $("download-links").addEventListener("click",()=>{
+    if($("download-links").disabled||!prepared?.records.length)return;
+    const name=R.fileName(prepared.records[0],prepared.records.length,activeIssue.journal).replace(/\.ris$/,"_enlaces_secciones.csv");
+    const url=URL.createObjectURL(new Blob([R.linkCsv(prepared.records)],{type:"text/csv;charset=utf-8"}));
+    const a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+    diag("Listado de enlaces y secciones preparado: "+name,"success");
   });
   $("copy-ris").addEventListener("click",async()=>{
     // La vista previa de textarea normaliza sus saltos de línea; copiar el original CRLF.

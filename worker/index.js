@@ -84,13 +84,15 @@ const META = new Set([
   "citation_volume","citation_issue","citation_firstpage","citation_lastpage","citation_issn",
   "citation_keywords","dc.title","dc.creator","dc.date","dc.identifier.doi","dc.description",
   "dc.language","dc.subject","og:title","og:site_name","og:locale","article:published_time",
-  "prism.publicationname","prism.issn","prism.eissn","keywords"
+  "prism.publicationname","prism.issn","prism.eissn","keywords","dc.type","citation_article_type","citation_section"
 ]);
 
 // En lugar de reenviar las páginas completas, conservar únicamente metadatos y enlaces OJS.
 async function projectHTML(html, source, selfHost) {
   const metas = [], links = new Map(), headings = [];
   let language = "", docTitle = "", abstract = "", ojsEvidence = false;
+  let articleSection="", subtitle="", refText="", refDepth=0, refStructured=false, skipRef=0;
+  const sectionStack=[];let legacyHeading="",legacyDepth=0;
   function readText(store, max = 10000) {
     let active = false, value = "";
     return {
@@ -108,7 +110,7 @@ async function projectHTML(html, source, selfHost) {
       const value=el.getAttribute("content")||"";
       if(name==="generator" && /open journal systems|\bojs\b/i.test(value)) ojsEvidence=true;
       if(META.has(name) && value && metas.length<300){
-        metas.push({name,value:value.slice(0,12000)});
+        metas.push({name,value:value.slice(0,12000),lang:(el.getAttribute("xml:lang")||el.getAttribute("lang")||"").slice(0,40)});
         if(name.startsWith("citation_"))ojsEvidence=true;
       }
     }})
@@ -116,11 +118,33 @@ async function projectHTML(html, source, selfHost) {
     .on("h1",readText(t=>{if(t&&headings.length<3)headings.push(t);},500))
     .on(".item.abstract p, .article-abstract, section.abstract",readText(t=>{if(!abstract)abstract=t;},12000))
     .on(".obj_issue_toc, .obj_article_summary, .page_issue, .page_article", {element(){ojsEvidence=true;}});
+  if(source.kind==="article"){
+    rewriter
+      .on(".item.section .value, .item.article-section .value, #articleSection .value, .article-section .value",
+        readText(t=>{if(!articleSection)articleSection=t;},500))
+      .on(".page_article .subtitle, .article-details .subtitle, .obj_article_details .subtitle, h2.subtitle",
+        readText(t=>{if(!subtitle)subtitle=t;},1200));
+    // Solo texto bibliográfico, nunca HTML remoto ni enlaces activos. Señalizar límites de párrafo/lista/BR.
+    rewriter.on(".item.references, #articleCitations, #articleReferences, .article-references",{
+      element(el){refDepth++;el.onEndTag(()=>{refDepth--;if(refDepth===0)refText+="\u001e";});},
+      text(chunk){if(refDepth===1&&!skipRef)refText+=chunk.text;}
+    });
+    const boundary={element(el){if(refDepth){refStructured=true;refText+="\u001e";el.onEndTag(()=>{if(refDepth)refText+="\u001e";});}}};
+    rewriter.on("p, li",boundary).on("br",{element(){if(refDepth){refStructured=true;refText+="\u001e";}}})
+      .on("script,style",{element(el){if(refDepth){skipRef++;el.onEndTag(()=>{skipRef--;});}}});
+  }
   if (source.kind === "issue") {
-    let current = null, label = "";
+    let current = null, label = "", currentSection="";
+    // Contenedores modernos, y encabezados/tabla tocArticle de OJS 2.
+    rewriter.on(".section, .issue-section, .section-toc, .toc-section",{
+      element(el){const group={name:""};sectionStack.push(group);el.onEndTag(()=>{const i=sectionStack.lastIndexOf(group);if(i>=0)sectionStack.splice(i,1);});}
+    }).on(".section > h2, .section > h3, .section > h4, .issue-section > h2, .issue-section > h3, .section-toc > h2, .section-toc > h3, .toc-section > h2, .toc-section > h3, .section > .section-title, .section > .section_title, .section > header h2, .section > header h3",
+      readText(t=>{if(sectionStack.length&&!sectionStack.at(-1).name)sectionStack.at(-1).name=t;},500))
+      .on("#content h4, .issue-toc h4",readText(t=>{if(!sectionStack.length)legacyHeading=t;},500))
+      .on("table.tocArticle, table.toc-article",{element(el){legacyDepth++;el.onEndTag(()=>{legacyDepth--;});}});
     rewriter.on("a[href]",{
       element(el){
-        current = null; label = "";
+        current = null; label = ""; currentSection="";
         const raw=el.getAttribute("href");
         if(!raw||links.size>=500)return;
         try{
@@ -139,12 +163,13 @@ async function projectHTML(html, source, selfHost) {
           if(article.kind!=="article" || article.u.origin!==source.u.origin ||
              article.prefix!==source.prefix || article.query!==source.query ||
              (article.query && article.u.searchParams.get("journal")!==source.u.searchParams.get("journal")))return;
-          current=article.u.href;
+          current=article.u.href; currentSection=sectionStack.at(-1)?.name||(legacyDepth?legacyHeading:"");
           el.onEndTag(()=>{
             if(!current)return;
             const title=clean(label);
-            if(!links.has(current)||(!links.get(current)&&title&&!/^(pdf|html|epub|xml|doi)$/i.test(title)))
-              links.set(current,/^(pdf|html|epub|xml|doi)$/i.test(title)?"":title);
+            const prev=links.get(current)||{title:"",section:""};
+            links.set(current,{title:prev.title||(/^(pdf|html|epub|xml|doi)$/i.test(title)?"":title),
+              section:prev.section||currentSection});
             current=null;
           });
         }catch(_){}
@@ -157,11 +182,16 @@ async function projectHTML(html, source, selfHost) {
   if (!ojsEvidence && !links.size) throw Error("No se reconocieron metadatos ni enlaces OJS en la página.");
   if (source.kind==="issue" && !links.size) throw Error("No se encontraron artículos en el número OJS.");
   return '<!doctype html><html lang="'+esc(language)+'"><head><title>'+esc(docTitle)+'</title>'+
-    metas.map(m=>'<meta name="'+esc(m.name)+'" content="'+esc(m.value)+'">').join("")+
+    metas.map(m=>'<meta name="'+esc(m.name)+'" content="'+esc(m.value)+'"'+(m.lang?' lang="'+esc(m.lang)+'"':'')+'>').join("")+
+    (articleSection?'<meta name="ris_section" content="'+esc(articleSection)+'">':'')+
+    (subtitle?'<meta name="ris_subtitle" content="'+esc(subtitle)+'">':'')+
     '</head><body><div class="page_'+source.kind+'">'+headings.map(t=>'<h1 class="page_title">'+esc(t)+'</h1>').join("")+
     (abstract?'<section class="abstract">'+esc(abstract)+'</section>':'')+
+    (refText.trim()?'<div data-ris-references>'+refText.split(refStructured?/\u001e/:/\u001e|\r?\n/).map(clean)
+      .filter(t=>t&&!/^(?:citas|referencias(?: bibliogr[aá]ficas)?|references|bibliography|bibliografia)$/i.test(t))
+      .map(t=>'<p>'+esc(t)+'</p>').join("")+'</div>':'')+
     (source.kind==="issue"?'<div class="obj_issue_toc">'+[...links].map(([url,t])=>
-      '<div class="obj_article_summary"><h3 class="title"><a href="'+esc(url)+'">'+esc(t)+'</a></h3></div>').join("")+'</div>':'')+
+      '<div class="obj_article_summary" data-ris-section="'+esc(t.section)+'"><h3 class="title"><a href="'+esc(url)+'">'+esc(t.title)+'</a></h3></div>').join("")+'</div>':'')+
     '</div></body></html>';
 }
 
@@ -170,7 +200,7 @@ export default {
     const url = new URL(request.url), selfHost=url.hostname;
     const rateLimitReady=typeof env.RIS_RATE_LIMITER?.limit==="function";
     if (request.method==="GET" && url.pathname==="/")
-      return answer({ok:true,service:"RIS GENERATE By Alexy",status:rateLimitReady?"ready":"configure_rate_limiter",mode:"public_ojs",rateLimitReady});
+      return answer({ok:true,service:"RIS GENERATE By Alexy",status:rateLimitReady?"ready":"configure_rate_limiter",mode:"public_ojs",version:"3.2.0",rateLimitReady});
     if (request.headers.get("Origin")!==APP_ORIGIN) return answer({ok:false,error:"Origen no autorizado."},403);
     if (request.method==="OPTIONS") return new Response(null,{status:204,headers:{...HEADERS,"Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"Accept"}});
     if (request.method!=="GET"||url.pathname!=="/fetch") return answer({ok:false,error:"Ruta o método no permitido."},405);
@@ -194,7 +224,7 @@ export default {
         if(!await limitHost(target.u.hostname))return answer({ok:false,error:"La revista recibe demasiadas consultas. Espera un minuto."},429,{"Retry-After":"60"});
         response=await fetch(target.u.href,{redirect:"manual",signal,headers:{
           "Accept":target.kind==="oai"?"application/xml,text/xml":"text/html,application/xhtml+xml",
-          "User-Agent":"RIS-GENERATE-By-Alexy/2.1 (academic metadata)"
+          "User-Agent":"RIS-GENERATE-By-Alexy/3.2 (academic metadata)"
         }});
         if(![301,302,303,307,308].includes(response.status))break;
         const location=response.headers.get("location");

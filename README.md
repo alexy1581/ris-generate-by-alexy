@@ -1,73 +1,72 @@
-# RIS GENERATE By Alexy — Etapa 3.1 (v3.1.0)
+# RIS GENERATE By Alexy — Etapa 3.2 (v3.2.0)
 
-Genera un fichero bibliográfico RIS a partir de la URL pública del número de una revista OJS. Proyecto gratuito, licencia MIT.
+Herramienta gratuita y de código abierto (MIT) para preparar RIS de números publicados con OJS. Los ficheros se generan en el navegador.
 
 - Repositorio: https://github.com/alexy1581/ris-generate-by-alexy
 - Aplicación: https://alexy1581.github.io/ris-generate-by-alexy/
 - Worker: https://ris-generate-by-alexy-worker.alexy1581.workers.dev/
 
-## Actualización rápida (si ya completaste la etapa 2.1)
+## Novedades
 
-1. Guarda una copia del repositorio actual (Code → Download ZIP).
-2. Descomprime el ZIP de etapa 3.1. Entra en la carpeta que contiene `index.html`.
-3. En GitHub abre tu repositorio y entra en **Add file → Upload files**.
-4. Arrastra **index.html, assets, docs, tests, examples y README.md** a la raíz. Conserva cualquier otro archivo propio del repositorio. No arrastres el ZIP ni una carpeta envolvente. El archivo `.nojekyll` y la licencia ya existentes deben mantenerse.
-5. Confirma en la rama `main` utilizando el mensaje `Etapa 3.1: idiomas y clase RIS`.
-6. Espera la publicación de GitHub Pages. Abre la aplicación y pulsa Ctrl+F5. Debe aparecer **Etapa 3 · v3.1.0**.
-7. Prueba los enlaces de la sección siguiente.
+- Detecta las **secciones originales** del sumario y/o de la página del artículo, incluidas las consultadas a través del Worker.
+- Permite seleccionar una, varias o todas las secciones; las casillas muestran artículos seleccionados/total. Las selecciones por sección, tipo e individuales se sincronizan. Si no se detecta una sección, se agrupa en «Sin sección identificada» y se puede corregir en Editar.
+- Exporta los artículos seleccionados en un RIS normal o en un RIS con citas.
+- Detecta bibliografías públicas HTML de OJS en plantillas habituales y permite editar las referencias (una por línea). Si no se detectan referencias no se presume que no existan: revisa el artículo y el aviso.
+- Conserva el subtítulo publicado o título inglés confirmado cuando está disponible, con opción para desactivarlo.
+- Exporta un CSV de enlaces, DOI, título, secciones y número de referencias correspondiente a la selección.
+- Conserva revisión multilingüe de AB/KW, detección de DOI/URL duplicados, validación y vista previa.
 
-**No es necesario cambiar Cloudflare.** La carpeta worker de este paquete es una copia del código de etapa 2.1 y su configuración de producción, para instalación completa o respaldo. Si tu Worker funciona, NO vuelvas a subir esa carpeta. La URL real de tu Worker ya está en assets/js/config.js. No se incorporan claves ni secretos.
+## Actualización del despliegue de Alexy
 
-Si instalas desde cero, sigue [Instalación completa](docs/installation.md).
+1. Guarda una copia del repositorio actual: **Code → Download ZIP**.
+2. Descomprime el ZIP nuevo y entra a la carpeta que contiene index.html.
+3. Abre el repositorio en la rama main; **Add file → Upload files**.
+4. Sube index.html, assets, docs, tests, examples, README.md y **worker** a la raíz (no el ZIP ni una carpeta envolvente). Conserva .nojekyll y LICENSE; si no existen, añádelos.
+5. Confirma el commit «Etapa 3.2: secciones editoriales y RIS con citas».
+6. Espera GitHub Pages (Actions) y, **esta vez, también el nuevo despliegue de Cloudflare Workers**. El Worker anterior no proyecta secciones ni referencias.
+7. En Cloudflare, conserva la conexión Git a alexy1581/ris-generate-by-alexy en main, directorio worker y comando npx wrangler@latest deploy. No cambies ni desactives el rate limiter ni el flag global_fetch_strictly_public.
+8. Verifica que el endpoint Worker muestre status ready, mode public_ojs, version 3.2.0 y rateLimitReady true. Si no aparece la versión, revisa Deployments/Builds y el último commit.
+9. Abre GitHub Pages, recarga Ctrl+F5, y comprueba la versión 3.2.0.
+
+Más detalles en [Instalación](docs/installation.md). El archivo wrangler.toml conserva el nombre, fecha de compatibilidad y protecciones de la etapa anterior.
 
 ## Uso
 
-1. Pega la URL del número OJS. Analiza y espera a que termine el proceso.
-2. Consulta el listado. Por defecto se seleccionan todos los registros; usa las casillas, el selector de tipo o «Solo este RIS» para escoger uno o varios.
-3. Revisa y edita metadatos. El tipo de publicación puede modificarse manualmente cuando la detección automática no lo reconoce.
-4. En «Exportar RIS para Dialnet», elige el código de idioma (por defecto SPA/ENG/POR). La aplicación usa el idioma REAL del artículo, no el idioma de la interfaz ni de una traducción. Comprueba el resumen y los descriptores en el panel Editar, donde puedes etiquetar las variantes; por ejemplo, `es | educación`. Solo AB y KW del idioma confirmado se exportan como campos principales. Las variantes de otro idioma se pueden guardar opcionalmente en N1 (desactivado por defecto).
-5. En la misma sección, deja marcada la casilla M3 si deseas probar la clase del artículo en NEXO. En Artículo/Investigación/Revisión se escribe M3 - Artículo; para Editorial, M3 - Editorial. En otros tipos o sin clasificar no se inventa una clase. Esta opción y los códigos de idioma son una prueba de interoperabilidad, no un mapeo certificado por Dialnet.
-6. Pulsa **Validar registros**. Corrige errores o deselecciona el registro. Los avisos pueden aceptarse expresamente.
-7. Pulsa **Vista previa RIS** para ver el contenido exacto (el navegador muestra saltos LF en el cuadro de texto, pero el archivo y la copia usan CRLF).
-8. Pulsa **Descargar RIS**. Se crea un fichero UTF-8 sin BOM en tu equipo, sin enviar los datos editados a otro servicio. No se almacena en el Worker.
+1. Pega la URL pública del número (/issue/view/ID) y analiza.
+2. En **Secciones editoriales**, deselecciona todas y elige las que necesites (o conserva todas). El listado indica el nombre original y el número seleccionado. Puedes combinar varias secciones o desmarcar artículos individualmente. El selector por tipo cambia la selección; las casillas de sección se actualizan.
+3. Si una sección no está identificada, pulsa Editar en el artículo, completa el campo Sección original y guarda. Si hace falta, confirma también el tipo de publicación.
+4. Revisa las referencias detectadas (una por línea), corrige o confirma que el artículo no tiene referencias. Revisa idioma, resumen y descriptores.
+5. Elige RIS normal o RIS con citas. El código SPA/ENG/POR se usa por defecto. El subtítulo puede conservarse; las notas de sección y variantes solo se ofrecen en RIS normal para no interferir con N1 References.
+6. Valida los registros seleccionados. Los errores bloquean RIS; los avisos/resultado parcial requieren confirmación.
+7. Revisa la vista previa y descarga el RIS. El CSV auxiliar incluye títulos, enlaces, DOI, secciones y número de referencias. El CSV no es un fichero de importación NEXO.
 
-## Enlaces para pruebas
+## Importación en Dialnet NEXO
 
-Pruebas de etapa 2 realizadas previamente con ambos números:
-- https://revistas.unica.cu/index.php/regu/issue/view/155 — 15 registros esperados.
-- https://www.innovasciencesbusiness.org/index.php/ISB/issue/view/23 — 6 registros esperados (incluida una editorial).
+La prueba real de Alexy con un mismo RIS verificó: el modo RIS normal reconoce UR, pero no las referencias; RIS con citas reconoce las 34 referencias del artículo de prueba, pero omite UR. No se ha encontrado una codificación de UR que resuelva esto en ese importador. Ambos exportadores conservan la URL. Se recomienda no importar dos veces el mismo número, para evitar duplicados; revisa los enlaces con el CSV y complétalos manualmente en NEXO si el flujo lo permite. La clase M3 (Artículo, Editorial) y la nota de sección no equivalen a una garantía de asignación automática de esos campos en NEXO.
 
-En la etapa 3 se probaron automáticamente ficheros sintéticos equivalentes de 15 y 6 registros; se debe repetir la prueba con las revistas reales tras actualizar GitHub Pages.
+La sección editorial se utiliza para seleccionar registros y se conserva en el CSV; opcionalmente en una nota N1 del RIS normal. No está documentado un campo RIS que Dialnet NEXO use para asignar automáticamente la sección de su catálogo. Sección original y tipo documental son conceptos distintos.
 
-## Importar en Dialnet
+- En NEXO: Importar datos → Importar revistas → Subir fichero de carga. Selecciona revista y modalidad correspondiente.
+- Revisa antes de confirmar la incorporación.
 
-Con una cuenta editorial habilitada, entra en https://dialnet.unirioja.es/nexo/. La documentación de Fundación Dialnet (formación de revistas, diciembre de 2025, página 43) muestra una opción de importación RIS desde fichero.
+Documentación pública: https://fundaciondialnet.unirioja.es/wp-content/uploads/2025/12/Formacion-revistas-02-12-25.pdf#page=43
 
-- Localiza **Importar datos → Importar revistas → Subir fichero de carga**.
-- Selecciona la revista correcta, elige **RIS** como formato y adjunta el fichero descargado.
-- Revisa el resultado de importación (títulos, autores, año, revista, volumen, número, páginas/e-locadores, DOI, ISSN, resumen y palabras clave) antes de confirmar cualquier incorporación al catálogo.
-- No selecciones «RIS con citas»: esta aplicación exporta registros descriptivos, no bibliografías citadas.
-- El ejemplo incluido contiene datos ficticios: úsalo solo para inspeccionar la sintaxis, no para crear registros reales.
+## Pruebas sugeridas
 
-Fuente oficial: https://fundaciondialnet.unirioja.es/wp-content/uploads/2025/12/Formacion-revistas-02-12-25.pdf#page=43
+- https://www.innovasciencesbusiness.org/index.php/ISB/issue/view/23 (secciones publicadas Editorial y Artículos, 1 y 5 respectivos).
+- https://revistas.unica.cu/index.php/regu/issue/view/155 (15 artículos en prueba anterior).
 
-En la prueba real de etapa 3.0, el usuario informó de idioma y clase vacíos, resumen inglés en artículos españoles y descriptores sin idioma. Se verificó en el RIS adjuntado que los 15 registros tenían LA es-es, resumen inglés en AB y resumen español en N1, y mezclaban KW. La actualización 3.1 corrige la selección y validación; usa LA SPA por defecto (la guía de NEXO muestra códigos SPA/ENG) y M3 Artículo como prueba. No se dispone aún de una prueba real aceptada de la etapa 3.1 ni de una especificación pública exhaustiva de su mapeo de etiquetas.  La salida es RIS estándar, no una certificación oficial de compatibilidad. Los campos N1, LA, M3 y el idioma de los descriptores pueden requerir revisión o asignación manual en NEXO. Si LA SPA no se reconoce, prueba es o Español. RIS carece de una etiqueta universal para el idioma de cada KW; no se antepone un código al texto del descriptor porque contaminaría el término.
+Los tests incluidos simulan números y eventos de HTMLRewriter; no certifican cada tema y versión OJS ni el importador privado NEXO. Prueba con revistas reales tras actualizar ambos despliegues.
 
 ## Alcance y límites
 
-- Se mantiene la lógica OJS HTML + OAI-PMH de etapa 2.1. Funciona con rutas habituales modernas y algunas rutas con parámetros usadas por versiones anteriores, pero no se garantiza cada versión, tema ni instalación. El Worker solo admite HTTPS público y un conjunto restringido de rutas. No es necesario registrar dominios de revistas.
-- El Worker cuenta con controles de rutas, tamaño, redirección, destinos públicos y limitación obligatoria de peticiones. No deshabilites esas protecciones. Los planes gratuitos tienen cuotas y restricciones.
-- Un análisis puede incluir hasta 250 artículos; fallos o límites se muestran y exigen confirmación antes de la descarga parcial.
-- No se considera que html lang u og:locale prueben el idioma del texto completo. Si los metadatos no permiten conocer el idioma o si no se puede confirmar el idioma de un resumen/descriptor, se solicita corregirlo en Editar. La clasificación automática depende de información pública de sección/tipo y del título editorial. El Worker existente no proyecta la sección original; si no se deduce el tipo, se muestra «Sin clasificar». Puedes corregirlo en Editar. No se inventan tipos ni apellidos.
-- Se preserva el orden de autores y los nombres tal como aparecen, normalizando espacios y comas. Si la fuente no separa apellidos, el usuario debe verificar el orden; no se infiere a partir del último término.
-- Los errores obligatorios y los duplicados exactos de URL o DOI bloquean la exportación. La validación es bibliográfica local, no validación de Dialnet ni consulta de DOI/ISSN.
-- El software no reconstruye caracteres ya perdidos en la revista; revisa símbolos dudosos. No guarda archivos en un servidor o cuenta. El análisis y las ediciones se conservan solo durante la página abierta.
+- Rutas OJS modernas y algunas rutas antiguas con parámetros; no se garantiza cada versión o tema. Worker HTTPS pública, sin lista fija de dominios; mantiene restricciones de destino, ruta, redirección, tamaño y rate limit. Los planes gratuitos tienen cuotas.
+- El Worker no devuelve HTML remoto activo: proyecta solo metadatos, enlaces, secciones y texto bibliográfico escapado. No descarga PDF ni extrae bibliografías de PDF; si las referencias están ocultas, solo en galera, están mal estructuradas o no son accesibles, deben revisarse/introducirse manualmente. 
+- Máximo 250 artículos por análisis; si falla el acceso a algunos, el resultado es parcial. Selección se conserva durante la sesión de página, no entre recargas.
+- No se inventan idioma, autor, sección, DOI ni referencias. Normalización de metadatos y edición manual. Se bloquean duplicados exactos de DOI o URL entre seleccionados.
+- No se extraen todos los números de un año/volumen automáticamente: se analiza la URL concreta de un número publicado.
+- La validación es local y no es una certificación oficial Dialnet.
 
-## Documentación y pruebas
-
-- [Instalación](docs/installation.md)
-- [Formato RIS](docs/ris-format.md)
-- [Pruebas](docs/testing.md)
-- [Ejemplo de sintaxis](examples/ejemplo.ris)
+[Instalación](docs/installation.md) · [Formato RIS](docs/ris-format.md) · [Pruebas](docs/testing.md)
 
 © RIS GENERATE By Alexy. Licencia MIT.

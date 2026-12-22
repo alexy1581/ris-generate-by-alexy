@@ -1,31 +1,23 @@
-# Exportación RIS — etapa 3.1
+# RIS normal y con citas (3.2)
 
-## Campos principales
+Un registro por artículo seleccionado; UTF-8 sin BOM, CRLF, comienza TY y termina ER. Campos principales: TY JOUR, M3 Artículo/Editorial si conocido y activado, TI título y subtítulo publicado/alternativo inglés opcional, AU uno por autor, T2 revista, PY año, VL volumen, IS número, SP/EP páginas, SN ISSN, DO DOI, UR página del artículo, LA código de idioma, AB resumen y KW descriptores del idioma real confirmado.
 
-| Etiqueta | Campo |
-|---|---|
-| TY | JOUR (referencia de revista) |
-| M3 | Tipo de trabajo, Artículo o Editorial según clasificación. Omitido si no se conoce. Es una prueba de mapeo de clase NEXO, no garantía. |
-| TI | Título en el idioma del artículo cuando existe variante confirmada |
-| AU | Autor, una línea por persona |
-| T2 | Revista |
-| PY | Año |
-| VL, IS | Volumen y número |
-| SP, EP | Paginación |
-| SN | ISSN |
-| DO, UR | DOI y URL |
-| LA | Idioma del artículo. Por defecto SPA / ENG / POR; se puede probar es / en / pt o Español / Inglés / Portugués |
-| AB | Resumen en el idioma confirmado del artículo |
-| KW | Una palabra clave por línea, del idioma confirmado |
-| N1 | Notas opcionales de variantes (desactivadas por defecto) |
-| ER | Cierre |
+## RIS con citas
 
-Se conservan UTF-8 sin BOM, CRLF y un registro por artículo. No se añaden prefijos de idioma al texto KW, porque cambiarían los descriptores. No existe una etiqueta RIS universal por descriptor para indicar su idioma; se debe comprobar si NEXO usa LA para asignarlo. Si no, se necesita su mapeo específico o la edición manual.
+Tras KW, antes de ER, un bloque de N1 - References: con una referencia por línea, separado por punto y coma y espacio, sin separador tras la última. Patrón comprobado por Alexy en una prueba de NEXO con 34 referencias. No se insertan otras notas N1 en este modo. No se inventan referencias faltantes.
 
-La guía de Fundación Dialnet muestra códigos SPA y ENG para idiomas de los metadatos (https://fundaciondialnet.unirioja.es/wp-content/uploads/2025/12/Formacion-revistas-02-12-25.pdf). No publica el mapeo del importador RIS. M3 es una etiqueta RIS de tipo de trabajo; no se ha confirmado que NEXO la use en su campo clase. Si los campos persisten vacíos, solicita a Dialnet un fichero de entrada correctamente importado o documentación de Dialnet Journal.
+```ris
+TY  - JOUR
+TI  - Ejemplo sintético
+N1  - References: Autor A (2022). Primera obra;
+Autor B (2023). Segunda obra
+ER  -
+```
 
-La extracción conserva idiomas explícitos de los metadatos HTML y Dublin Core xml:lang. Cuando OAI declara el idioma de un mismo texto, prevalece sobre una atribución HTML no confirmada. No se confunde el idioma de las traducciones con el del artículo. Los resúmenes y descriptores sin idioma confirmado requieren revisión; si hay variantes pero ninguna coincide, la descarga se bloquea hasta corregir. No se traducen ni se inventan metadatos.
+El importador de RIS con citas omitió UR en pruebas reales; el RIS normal sí lo reconoció. Ambos modos conservan UR. No se afirma una solución automática a esta diferencia.
 
-Para corregir manualmente, abre Editar, confirma el idioma real del artículo, el del título, el resumen en ese idioma y el idioma de dicho resumen. Etiqueta las palabras clave una por línea como `es | educación`. Selecciona la clase si la fuente no la ofrece. Guarda, valida y revisa el RIS.
+## Secciones editoriales
 
-El ejemplo de la carpeta examples es sintético; no lo incorpores a un catálogo real.
+Se extrae el nombre original, se permite editarlo y seleccionar una o varias secciones. El CSV auxiliar incluye la sección y enlaces del subconjunto; no es un formato de importación Dialnet. El usuario puede guardar la sección como nota N1 en RIS normal (opcional y no confirmado como mapeo a sección NEXO). No se usa M3 para guardar una sección; M3 se deja para tipo documental.
+
+AB/KW se exportan en el idioma confirmado de la obra; otros idiomas se conservan para edición. No se anteponen códigos a KW. Nota de variantes en N1 solo en RIS normal. Un título alternativo inglés confirmado o subtítulo publicado puede concatenarse en TI (opcional). 

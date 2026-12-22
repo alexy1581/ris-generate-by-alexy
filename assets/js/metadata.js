@@ -51,6 +51,37 @@
     } catch (_) {}
     return null;
   }
+  // Los nombres de sección son los publicados por la revista, no categorías inferidas.
+  function sectionForLink(a){
+    const group=a.closest(".section, .issue-section, .section-toc, .toc-section");
+    const heading=group?.querySelector(":scope > h2, :scope > h3, :scope > h4, :scope > .section-title, :scope > .section_title, :scope > header h2, :scope > header h3");
+    if(heading)return heading.textContent;
+    // En OJS 2, el encabezado de sección puede preceder una tabla tocArticle.
+    const table=a.closest("table.tocArticle, table.toc-article");
+    if(table){
+      let prev=table.previousElementSibling;
+      while(prev&&prev.matches("table.tocArticle, table.toc-article, hr, .separator"))prev=prev.previousElementSibling;
+      if(prev?.matches("h2,h3,h4,.section-title,.section_title"))return prev.textContent;
+    }
+    return "";
+  }
+  function articleSection(d){
+    return first(d,["ris_section","citation_section"])||
+      clean(d.querySelector(".item.section .value, .item.article-section .value, #articleSection .value, .article-section .value")?.textContent);
+  }
+  function articleReferences(d){
+    const root=d.querySelector("[data-ris-references], .item.references .value, #articleCitations, #articleReferences, .article-references, .item.references");
+    if(!root)return {references:[],referencesStatus:"unknown"};
+    const content=root.cloneNode(true);
+    content.querySelectorAll("h1,h2,h3,h4,h5,script,style,.label,button").forEach(el=>el.remove());
+    // Párrafos/listas/BR y, en plantillas antiguas, líneas de texto.
+    const structured=content.querySelectorAll("p,li,br").length>0;
+    content.querySelectorAll("br").forEach(el=>el.replaceWith("\u001e"));
+    content.querySelectorAll("p,li").forEach(el=>{el.prepend("\u001e");el.append("\u001e");});
+    const references=content.textContent.split(structured?/\u001e/:/\r?\n/).map(clean)
+      .filter(x=>x&&!/^(?:citas|referencias(?: bibliogr[aá]ficas)?|references|bibliography|bibliografia)$/i.test(x));
+    return {references,referencesStatus:references.length?"found":"unknown"};
+  }
   function issueInfo(html, url) {
     const d=doc(html), base=new URL(url), map=new Map();
     const mainLinks = d.querySelectorAll(".obj_issue_toc .obj_article_summary a[href], .page_issue .obj_article_summary a[href], .issue-toc .article-summary a[href], .obj_article_summary .title a[href], .obj_article_summary a.title[href]");
@@ -61,9 +92,12 @@
       if(source && (r.prefix!==source.prefix || (r.query && new URL(r.url).searchParams.get("journal")!==base.searchParams.get("journal"))))continue;
       const isTitle=!!a.closest(".title, .article-title, h2, h3, h4, .obj_article_summary");
       const title=clean(a.textContent);
-      const section=clean(a.closest(".section, .issue-section, .section-toc")?.querySelector("h2,h3,.section-title")?.textContent);
+      const section=clean(a.getAttribute("data-ris-section")||a.closest("[data-ris-section]")?.getAttribute("data-ris-section")||
+        sectionForLink(a));
       const candidate={url:r.url,id:r.id,section,title:isTitle&&!/^(pdf|html|epub|xml|doi)$/i.test(title)?title:""};
-      if(!map.has(r.url)||(!map.get(r.url).title&&candidate.title))map.set(r.url,candidate);
+      const prev=map.get(r.url);
+      if(!prev)map.set(r.url,candidate);
+      else map.set(r.url,{...prev,title:prev.title||candidate.title,section:prev.section||candidate.section});
     }
     return {title:clean(d.querySelector(".page_issue h1, .page_title, h1")?.textContent)||clean(d.title),
       journal:first(d,["citation_journal_title","og:site_name"]),
@@ -80,9 +114,11 @@
     const keywordVariants=RISExport.variants(subjects(entriesHtml(d,["citation_keywords","dc.subject","keywords"])));
     const keywords=RISExport.unique(keywordVariants.map(v=>v.text));
     const abstract=m(["citation_abstract","dc.description"]) || clean(d.querySelector(".item.abstract p, .article-abstract, section.abstract")?.textContent);
+    const subtitle=clean(d.querySelector(".page_article .subtitle, .article-details .subtitle, .obj_article_details .subtitle, h2.subtitle")?.textContent)||m(["ris_subtitle"]);
     const titles=unique([title,...v(["citation_title","dc.title"])]);
+    const section=articleSection(d)||link.section||"";
     const article={
-      id:link.url,url:link.url,title, authors, year:dates.map(x=>x.match(/\b(?:19|20|21)\d{2}\b/)?.[0]).find(Boolean)||"",
+      id:link.url,url:link.url,title, subtitle, authors, year:dates.map(x=>x.match(/\b(?:19|20|21)\d{2}\b/)?.[0]).find(Boolean)||"",
       doi:m(["citation_doi","dc.identifier.doi"]).replace(/^https?:\/\/(?:dx\.)?doi\.org\//i,""),
       journal:m(["citation_journal_title","prism.publicationname"])||issue.journal,
       volume:m(["citation_volume"]),issue:m(["citation_issue"]),
@@ -90,7 +126,7 @@
       issn:unique(v(["citation_issn","prism.issn","prism.eissn"])),language,titleLanguage:titleEntries.find(x=>x.text===title)?.lang||"",abstract,abstractLanguage:abstractEntries.find(x=>x.text===abstract)?.lang||"",keywords,keywordVariants,
       titleVariants:RISExport.variants([...titleEntries,...titles.map(text=>({text,lang:""}))]),
       abstractVariants:RISExport.variants([...abstractEntries,{text:abstract,lang:""}]),
-      section:link.section||"",type:RISExport.detectType(link.section, m(["dc.type","citation_article_type"]), /^editorial(?:\s|$|:)/i.test(title)?"editorial":""),
+      section,...articleReferences(d),type:RISExport.detectType(section, m(["dc.type","citation_article_type"]), /^editorial(?:\s|$|:)/i.test(title)?"editorial":""),
       selected:true,source:"HTML",extractionWarning:(!m(["citation_title","dc.title"])&&!authors.length)?"La página no expuso metadatos bibliográficos habituales.":""
     };
     selectMetadata(article);return article;

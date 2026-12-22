@@ -21,7 +21,7 @@ const {pathToFileURL}=require("node:url");
     for(let i=2;i<=count;i++)body+='<article class="obj_article_summary"><h3 class="title"><a href="'+base+'/article/view/'+i+'">Artículo '+i+'</a></h3><a href="'+base+'/article/view/'+i+'/99">PDF</a></article>';
     body+='</div></div></body></html>';
   } else if(u.pathname.includes("/article/view/")){
-    body='<html lang="es"><head><meta name="citation_title" content="'+(k===1?"Editorial":"Investigación "+k)+'"><meta name="citation_author" content="Pérez, Ana"><meta name="citation_author" content="José Núñez"><meta name="citation_language" content="es"><meta name="citation_publication_date" content="2025-06-01"><meta name="citation_doi" content="10.1234/test.'+k+'"><meta name="citation_volume" content="13"><meta name="citation_issue" content="2"><meta name="citation_firstpage" content="1"><meta name="citation_lastpage" content="10"><meta name="citation_issn" content="2708-6992"><meta name="citation_abstract" content="Wrong English abstract"><meta name="citation_keywords" content="educación; ciencia; education"></head></html>';
+    body='<html lang="es"><head><meta name="citation_title" content="'+(k===1?"Editorial":"Investigación "+k)+'"><meta name="citation_author" content="Pérez, Ana"><meta name="citation_author" content="José Núñez"><meta name="citation_language" content="es"><meta name="citation_publication_date" content="2025-06-01"><meta name="citation_doi" content="10.1234/test.'+k+'"><meta name="citation_volume" content="13"><meta name="citation_issue" content="2"><meta name="citation_firstpage" content="1"><meta name="citation_lastpage" content="10"><meta name="citation_issn" content="2708-6992"><meta name="citation_abstract" content="Wrong English abstract"><meta name="citation_keywords" content="educación; ciencia; education"></head><body><div class="page_article"><h2 class="subtitle">Research version</h2><div class="item references"><h2 class="label">Citas</h2><div class="value"><p>Autor A (2020). Primera referencia.</p><p>Autor B (2021). Segunda referencia.</p></div></div></div></body></html>';
   } else if(u.searchParams.get("verb")==="Identify"){
     contentType="text/xml";body='<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/"><Identify><description><identifier><sampleIdentifier>oai:revista.example.org:article/1</sampleIdentifier></identifier></description></Identify></OAI-PMH>';
   } else if(u.searchParams.get("verb")==="GetRecord"){
@@ -47,6 +47,29 @@ const {pathToFileURL}=require("node:url");
    assert.ok(result.includes("\r\n")&&!result.replace(/\r\n/g,"").includes("\n"));
    assert.ok(dl.suggestedFilename().endsWith(count+"-registros.ris"));
  }
+ // Selección por secciones acumulativa, referencias y CSV del subconjunto.
+ assert.equal(await page.locator("#section-list .section-option").count(),2);
+ await page.click("#sections-none");
+ assert.equal(await page.locator("#selection-count").innerText(),"0 de 6 seleccionados");
+ assert.equal(await page.locator("#download-button").isEnabled(),false);
+ await page.getByRole("checkbox",{name:"Seleccionar sección Artículos de investigación",exact:true}).check();
+ assert.equal(await page.locator("#selection-count").innerText(),"5 de 6 seleccionados");
+ await page.selectOption("#export-mode","citations");
+ await page.click("#preview-button");
+ let citationsPreview=await page.locator("#ris-preview").inputValue();
+ assert.equal((citationsPreview.match(/^N1  - References:/gm)||[]).length,5);
+ assert.equal((citationsPreview.match(/^Autor B/gm)||[]).length,5);
+ assert.ok(!citationsPreview.includes("TI  - Editorial"));
+ assert.match(citationsPreview,/UR  - https:\/\/revista.example.org/);
+ const csvDownload=page.waitForEvent("download");await page.click("#download-links");
+ const csv=await readFile(await (await csvDownload).path(),"utf8");
+ assert.match(csv,/Artículos de investigación/);assert.ok(!csv.includes('"Editorial";'));
+ await page.getByRole("checkbox",{name:"Seleccionar sección Editorial",exact:true}).check();
+ assert.equal(await page.locator("#selection-count").innerText(),"6 de 6 seleccionados");
+ await page.getByRole("checkbox",{name:"Seleccionar artículo 2",exact:true}).uncheck();
+ assert.equal(await page.getByRole("checkbox",{name:"Seleccionar sección Artículos de investigación",exact:true}).evaluate(el=>el.indeterminate),true);
+ await page.selectOption("#export-mode","normal");await page.click("#preview-button");
+ assert.ok(!(await page.locator("#ris-preview").inputValue()).includes("N1  - References:"));
  await page.selectOption("#select-type","editorial");
  assert.equal(await page.locator("#selection-count").innerText(),"1 de 6 seleccionados");
  await page.click("#preview-button");assert.equal(((await page.locator("#ris-preview").inputValue()).match(/^TY  - JOUR$/gm)||[]).length,1);
