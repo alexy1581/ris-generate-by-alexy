@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const $=id=>document.getElementById(id),R=RISExport,V=RISValidator;
+  const $=id=>document.getElementById(id),R=RISExport,V=RISValidator,P=RISPagination,C=RISCSV;
   let articles=[],editing=-1,activeIssue={},partial=false,loading=false,prepared=null;
   const fields=[
     ["title","Título"],["authors","Autores (uno por línea; Apellido, Nombre si se conoce)","list"],["year","Año"],["doi","DOI"],
@@ -40,6 +40,30 @@
     $("citations-summary").hidden=!n;
     $("export-panel").hidden=loading||articles.length===0;
     $("export-utilities").hidden=$("export-panel").hidden;
+    $("csv-panel").hidden=$("export-panel").hidden;
+    // Analizar todos los artículos del ejemplar, para mantener el diagnóstico al seleccionar una sección.
+    const allPagination=P.analyze(articles);
+    const indexMap=new Map(articles.map((a,i)=>[a,i]));
+    const paginationItems=records.map(a=>allPagination.items[indexMap.get(a)]);
+    const independent=paginationItems.filter(i=>i.type==="Independiente probable").length;
+    const overlaps=paginationItems.filter(i=>i.conflicts.length);
+    const missing=paginationItems.filter(i=>i.type==="Sin paginación detectada").length;
+    const PN=$("pagination-notice"),PC=$("pagination-conflicts");PC.replaceChildren();
+    PN.hidden=!n||!(independent||overlaps.length||missing);
+    PN.className="diagnostic "+(overlaps.length?"warning":"info");
+    $("pagination-heading").textContent=overlaps.length?"Paginación: solapamientos por revisar":independent?"Paginación independiente probable":"Paginación no detectada";
+    $("pagination-summary").textContent=[
+      independent?independent+" de "+n+" artículos seleccionados tienen paginación que comienza en 1 en un ejemplar con reinicio de páginas. Comprueba la configuración en NEXO.":"",
+      overlaps.length?overlaps.length+" artículo(s) seleccionado(s) se solapan con otros del ejemplar. Revisa sus páginas en Editar.":"",
+      missing?missing+" artículo(s) sin páginas detectadas. Verifica los metadatos.":"",
+      "Se conservan las páginas originales; no se genera una numeración ficticia."
+    ].filter(Boolean).join(" ");
+    for(const item of overlaps){
+      const li=document.createElement("li");
+      li.textContent=item.title+" ("+item.sp+"–"+item.ep+") coincide con "+item.conflicts.map(j=>{const other=allPagination.items[j];return other.title+" ("+other.sp+"–"+other.ep+")";}).join("; ");
+      PC.append(li);
+    }
+    PC.hidden=!overlaps.length;
     const result=V.validateSelection(records,options()),cited=V.validateSelection(records,options(true));
     const errors=result.reduce((s,v)=>s+v.required.length,0),warnings=result.reduce((s,v)=>s+v.warnings.length,0);
     const citationWarnings=cited.reduce((s,v)=>s+v.warnings.length,0);
@@ -68,7 +92,7 @@
     $("export-issues").hidden=!errors&&!citationWarnings;$("export-issues").open=!!errors;
     $("export-consent-wrap").hidden=!citationWarnings||!!errors;
     $("partial-consent-wrap").hidden=!partial||!n||!!errors;
-    prepared={records,errors,warnings,citationWarnings};
+    prepared={records,errors,warnings,citationWarnings,pagination:{items:paginationItems}};
     updateExportButtons();
   }
   function updateExportButtons(){
@@ -76,6 +100,7 @@
     const consent=$("export-consent").checked,partialOK=!partial||$("partial-consent").checked;
     $("preview-button").disabled=!valid;
     $("download-links").disabled=!prepared||!prepared.records.length||loading;
+    $("download-tsv").disabled=$("download-links").disabled;
     $("download-button").disabled=!valid||!partialOK||Boolean(prepared?.warnings&&!consent);
     $("download-citations-button").disabled=!valid||!partialOK||Boolean(prepared?.citationWarnings&&!consent);
   }
@@ -185,12 +210,13 @@
     const a=document.createElement("a");a.href=url;a.download=file.filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
     diag("Archivo RIS preparado para descargar: "+file.filename,"success");
   });
-  $("download-links").addEventListener("click",()=>{
-    if($("download-links").disabled||!prepared?.records.length)return;
-    const name=R.fileName(prepared.records[0],prepared.records.length,activeIssue.journal).replace(/\.ris$/,"_enlaces_secciones.csv");
-    const url=URL.createObjectURL(new Blob([R.linkCsv(prepared.records)],{type:"text/csv;charset=utf-8"}));
+  for(const [id,tabulated] of [["download-links",false],["download-tsv",true]])$(id).addEventListener("click",()=>{
+    if($(id).disabled||!prepared?.records.length)return;
+    const name=C.fileName(prepared.records[0],prepared.records.length,activeIssue.journal,tabulated);
+    const data=C.serialize(prepared.records,{tabulated,pagination:prepared.pagination});
+    const url=URL.createObjectURL(new Blob([data],{type:"text/csv;charset=utf-8"}));
     const a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
-    diag("Listado de enlaces y secciones preparado: "+name,"success");
+    diag((tabulated?"CSV tabulado experimental preparado: ":"CSV completo preparado: ")+name,"success");
   });
   for(const [id,withCitations,previewId] of [["copy-ris",false,"ris-preview"],["copy-citations",true,"citations-preview"]])$(id).addEventListener("click",async()=>{
     // Copia el archivo original con saltos CRLF, no la versión normalizada del textarea.

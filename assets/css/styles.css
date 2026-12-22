@@ -149,3 +149,6 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .export-coverage{color:#53677e;margin:6px 0 12px}
 @media(max-width:600px){.export-stats{gap:6px}.export-stat{padding:10px 8px}.export-stat dt{font-size:11px}.export-stat dd{font-size:23px}}
 @media(max-width:480px){.export-stats{grid-template-columns:1fr}.export-stat{flex-direction:row;align-items:center;justify-content:space-between}}
+
+.csv-card{margin-top:12px;background:#fff}.csv-card .export-actions{margin-top:4px;justify-content:flex-start}.csv-note{margin:12px 0 0;color:#53677e}.csv-card .export-head .field-help{margin-bottom:10px} 
+#pagination-summary{margin:5px 0 0}#pagination-conflicts{max-height:180px;overflow:auto;margin:8px 0 0;padding-left:20px}#pagination-conflicts li{margin:5px 0;overflow-wrap:anywhere}

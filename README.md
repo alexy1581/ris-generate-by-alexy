@@ -1,6 +1,6 @@
-# RIS GENERATE By Alexy — Etapa 3.2.2 (v3.2.2)
+# RIS GENERATE By Alexy — Etapa 3.3.0 (v3.3.0)
 
-Herramienta gratuita y de código abierto (MIT) para preparar RIS de números publicados con OJS. Los ficheros se generan en el navegador.
+Herramienta gratuita y de código abierto (MIT) para preparar RIS y CSV de números publicados con OJS. Los ficheros se generan en el navegador.
 
 - Repositorio: https://github.com/alexy1581/ris-generate-by-alexy
 - Aplicación: https://alexy1581.github.io/ris-generate-by-alexy/
@@ -15,7 +15,8 @@ Herramienta gratuita y de código abierto (MIT) para preparar RIS de números pu
 - Exporta los artículos seleccionados con dos botones: RIS sin referencias y RIS con referencias. Ambos conservan la sección editorial original en SE.
 - Detecta bibliografías públicas HTML de OJS en plantillas habituales y permite editar las referencias (una por línea). Si no se detectan referencias no se presume que no existan: revisa el artículo y el aviso.
 - Conserva el subtítulo publicado o título inglés confirmado cuando está disponible, automáticamente.
-- Exporta un CSV de enlaces, DOI, título, secciones y número de referencias correspondiente a la selección.
+- Exporta CSV editorial completo para Excel (punto y coma, UTF-8 BOM) y CSV tabulado experimental para NEXO (UTF-8 sin BOM). Ambos incluyen los metadatos, secciones, referencias completas y variantes multilingües disponibles de la selección.
+- Detecta posibles casos de paginación independiente, rangos solapados y ausencia de páginas. Nunca modifica SP/EP ni inventa numeración.
 - Conserva revisión multilingüe de AB/KW, detección de DOI/URL duplicados, validación y vista previa.
 
 ## Actualización del despliegue de Alexy
@@ -24,11 +25,11 @@ Herramienta gratuita y de código abierto (MIT) para preparar RIS de números pu
 2. Descomprime el ZIP nuevo y entra a la carpeta que contiene index.html.
 3. Abre el repositorio en la rama main; **Add file → Upload files**.
 4. Sube index.html, assets, docs, tests, examples, README.md a la raíz (no el ZIP ni una carpeta envolvente). Conserva .nojekyll y LICENSE; si no existen, añádelos.
-5. Confirma el commit «Etapa 3.2.2: resumen y avisos bibliográficos claros».
+5. Confirma el commit «Etapa 3.3.0: exportación CSV y detección de paginación».
 6. Espera GitHub Pages (Actions) (publicación automática). Si ya ejecutas el Worker 3.2.0, no necesitas actualizarlo ni cambiar su configuración. Se incluye una copia idéntica en el ZIP completo.
 7. En Cloudflare, conserva la conexión Git a alexy1581/ris-generate-by-alexy en main, directorio worker y comando npx wrangler@latest deploy. No cambies ni desactives el rate limiter ni el flag global_fetch_strictly_public.
 8. Verifica que el endpoint Worker muestre status ready, mode public_ojs, version 3.2.0 y rateLimitReady true. Si no aparece la versión, revisa Deployments/Builds y el último commit.
-9. Abre GitHub Pages, recarga Ctrl+F5, y comprueba la versión 3.2.2.
+9. Abre GitHub Pages, recarga Ctrl+F5, y comprueba la versión 3.3.0.
 
 Más detalles en [Instalación](docs/installation.md). El archivo wrangler.toml conserva el nombre, fecha de compatibilidad y protecciones de la etapa anterior.
 
@@ -40,11 +41,11 @@ Más detalles en [Instalación](docs/installation.md). El archivo wrangler.toml 
 4. Revisa las referencias detectadas (una por línea), corrige o confirma que el artículo no tiene referencias. Revisa idioma, resumen y descriptores.
 5. Elige **RIS sin referencias** o **RIS con referencias**. El código SPA/ENG/POR, el subtítulo publicado o título inglés confirmado, el tipo documental M3 y la sección original SE se incorporan automáticamente cuando están disponibles.
 6. Valida los registros seleccionados. Los errores bloquean RIS; los avisos/resultado parcial requieren confirmación.
-7. Revisa la vista previa y descarga el RIS. El CSV auxiliar incluye títulos, enlaces, DOI, secciones y número de referencias. El CSV no es un fichero de importación NEXO.
+7. Revisa la vista previa y descarga el RIS. En el recuadro Exportar CSV, descarga el CSV completo para revisión o el CSV tabulado experimental para una prueba en NEXO. Este último usa el separador del importador documentado, pero sus columnas no tienen una correspondencia oficial confirmada. Consulta [Formato CSV](docs/csv-format.md).
 
 ## Importación en Dialnet NEXO
 
-La prueba real de Alexy con un mismo RIS verificó: el modo RIS normal reconoce UR, pero no las referencias; RIS con citas reconoce las 34 referencias del artículo de prueba, pero omite UR. No se ha encontrado una codificación de UR que resuelva esto en ese importador. Ambos exportadores conservan la URL. Se recomienda no importar dos veces el mismo número, para evitar duplicados; revisa los enlaces con el CSV y complétalos manualmente en NEXO si el flujo lo permite. La clase M3 (Artículo, Editorial) y el campo SE no equivalen a una garantía de asignación automática de esos campos en NEXO.
+La prueba real de Alexy con un mismo RIS verificó: el modo RIS normal reconoce UR, pero no las referencias; RIS con citas reconoce las 34 referencias del artículo de prueba, pero omite UR. No se ha encontrado una codificación de UR que resuelva esto en ese importador. Ambos exportadores conservan la URL. Se recomienda no importar dos veces el mismo número, para evitar duplicados; revisa los enlaces con el CSV y complétalos manualmente en NEXO si el flujo lo permite. La clase M3 (Artículo, Editorial) no tiene un mapeo confirmado; en pruebas de Alexy, NEXO no incorporó las secciones editoriales desde SE. El CSV tabulado es una vía experimental, no una corrección certificada.
 
 La sección editorial se utiliza para seleccionar registros y se conserva en SE de cada registro de ambos RIS y en el CSV. N1 queda reservado para el bloque de referencias en modo con citas. No está documentado un campo RIS que Dialnet NEXO use para asignar automáticamente la sección de su catálogo. Sección original y tipo documental son conceptos distintos.
 
@@ -69,6 +70,6 @@ Los tests incluidos simulan números y eventos de HTMLRewriter; no certifican ca
 - No se extraen todos los números de un año/volumen automáticamente: se analiza la URL concreta de un número publicado.
 - La validación es local y no es una certificación oficial Dialnet.
 
-[Instalación](docs/installation.md) · [Formato RIS](docs/ris-format.md) · [Pruebas](docs/testing.md)
+[Instalación](docs/installation.md) · [Formato RIS](docs/ris-format.md) · [Formato CSV](docs/csv-format.md) · [Pruebas](docs/testing.md)
 
 © RIS GENERATE By Alexy. Licencia MIT.
