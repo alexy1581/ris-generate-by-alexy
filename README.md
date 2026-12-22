@@ -1,4 +1,4 @@
-# RIS GENERATE By Alexy — Etapa 3.2 (v3.2.0)
+# RIS GENERATE By Alexy — Etapa 3.2.2 (v3.2.2)
 
 Herramienta gratuita y de código abierto (MIT) para preparar RIS de números publicados con OJS. Los ficheros se generan en el navegador.
 
@@ -8,11 +8,13 @@ Herramienta gratuita y de código abierto (MIT) para preparar RIS de números pu
 
 ## Novedades
 
+- Resumen visual con tres totales separados: secciones editoriales identificadas, artículos seleccionados y referencias bibliográficas detectadas. Los avisos bibliográficos se distinguen de los avisos generales y solo condicionan el RIS con referencias.
+
 - Detecta las **secciones originales** del sumario y/o de la página del artículo, incluidas las consultadas a través del Worker.
 - Permite seleccionar una, varias o todas las secciones; las casillas muestran artículos seleccionados/total. Las selecciones por sección, tipo e individuales se sincronizan. Si no se detecta una sección, se agrupa en «Sin sección identificada» y se puede corregir en Editar.
-- Exporta los artículos seleccionados en un RIS normal o en un RIS con citas.
+- Exporta los artículos seleccionados con dos botones: RIS sin referencias y RIS con referencias. Ambos conservan la sección editorial original en SE.
 - Detecta bibliografías públicas HTML de OJS en plantillas habituales y permite editar las referencias (una por línea). Si no se detectan referencias no se presume que no existan: revisa el artículo y el aviso.
-- Conserva el subtítulo publicado o título inglés confirmado cuando está disponible, con opción para desactivarlo.
+- Conserva el subtítulo publicado o título inglés confirmado cuando está disponible, automáticamente.
 - Exporta un CSV de enlaces, DOI, título, secciones y número de referencias correspondiente a la selección.
 - Conserva revisión multilingüe de AB/KW, detección de DOI/URL duplicados, validación y vista previa.
 
@@ -21,12 +23,12 @@ Herramienta gratuita y de código abierto (MIT) para preparar RIS de números pu
 1. Guarda una copia del repositorio actual: **Code → Download ZIP**.
 2. Descomprime el ZIP nuevo y entra a la carpeta que contiene index.html.
 3. Abre el repositorio en la rama main; **Add file → Upload files**.
-4. Sube index.html, assets, docs, tests, examples, README.md y **worker** a la raíz (no el ZIP ni una carpeta envolvente). Conserva .nojekyll y LICENSE; si no existen, añádelos.
-5. Confirma el commit «Etapa 3.2: secciones editoriales y RIS con citas».
-6. Espera GitHub Pages (Actions) y, **esta vez, también el nuevo despliegue de Cloudflare Workers**. El Worker anterior no proyecta secciones ni referencias.
+4. Sube index.html, assets, docs, tests, examples, README.md a la raíz (no el ZIP ni una carpeta envolvente). Conserva .nojekyll y LICENSE; si no existen, añádelos.
+5. Confirma el commit «Etapa 3.2.2: resumen y avisos bibliográficos claros».
+6. Espera GitHub Pages (Actions) (publicación automática). Si ya ejecutas el Worker 3.2.0, no necesitas actualizarlo ni cambiar su configuración. Se incluye una copia idéntica en el ZIP completo.
 7. En Cloudflare, conserva la conexión Git a alexy1581/ris-generate-by-alexy en main, directorio worker y comando npx wrangler@latest deploy. No cambies ni desactives el rate limiter ni el flag global_fetch_strictly_public.
 8. Verifica que el endpoint Worker muestre status ready, mode public_ojs, version 3.2.0 y rateLimitReady true. Si no aparece la versión, revisa Deployments/Builds y el último commit.
-9. Abre GitHub Pages, recarga Ctrl+F5, y comprueba la versión 3.2.0.
+9. Abre GitHub Pages, recarga Ctrl+F5, y comprueba la versión 3.2.2.
 
 Más detalles en [Instalación](docs/installation.md). El archivo wrangler.toml conserva el nombre, fecha de compatibilidad y protecciones de la etapa anterior.
 
@@ -36,15 +38,15 @@ Más detalles en [Instalación](docs/installation.md). El archivo wrangler.toml 
 2. En **Secciones editoriales**, deselecciona todas y elige las que necesites (o conserva todas). El listado indica el nombre original y el número seleccionado. Puedes combinar varias secciones o desmarcar artículos individualmente. El selector por tipo cambia la selección; las casillas de sección se actualizan.
 3. Si una sección no está identificada, pulsa Editar en el artículo, completa el campo Sección original y guarda. Si hace falta, confirma también el tipo de publicación.
 4. Revisa las referencias detectadas (una por línea), corrige o confirma que el artículo no tiene referencias. Revisa idioma, resumen y descriptores.
-5. Elige RIS normal o RIS con citas. El código SPA/ENG/POR se usa por defecto. El subtítulo puede conservarse; las notas de sección y variantes solo se ofrecen en RIS normal para no interferir con N1 References.
+5. Elige **RIS sin referencias** o **RIS con referencias**. El código SPA/ENG/POR, el subtítulo publicado o título inglés confirmado, el tipo documental M3 y la sección original SE se incorporan automáticamente cuando están disponibles.
 6. Valida los registros seleccionados. Los errores bloquean RIS; los avisos/resultado parcial requieren confirmación.
 7. Revisa la vista previa y descarga el RIS. El CSV auxiliar incluye títulos, enlaces, DOI, secciones y número de referencias. El CSV no es un fichero de importación NEXO.
 
 ## Importación en Dialnet NEXO
 
-La prueba real de Alexy con un mismo RIS verificó: el modo RIS normal reconoce UR, pero no las referencias; RIS con citas reconoce las 34 referencias del artículo de prueba, pero omite UR. No se ha encontrado una codificación de UR que resuelva esto en ese importador. Ambos exportadores conservan la URL. Se recomienda no importar dos veces el mismo número, para evitar duplicados; revisa los enlaces con el CSV y complétalos manualmente en NEXO si el flujo lo permite. La clase M3 (Artículo, Editorial) y la nota de sección no equivalen a una garantía de asignación automática de esos campos en NEXO.
+La prueba real de Alexy con un mismo RIS verificó: el modo RIS normal reconoce UR, pero no las referencias; RIS con citas reconoce las 34 referencias del artículo de prueba, pero omite UR. No se ha encontrado una codificación de UR que resuelva esto en ese importador. Ambos exportadores conservan la URL. Se recomienda no importar dos veces el mismo número, para evitar duplicados; revisa los enlaces con el CSV y complétalos manualmente en NEXO si el flujo lo permite. La clase M3 (Artículo, Editorial) y el campo SE no equivalen a una garantía de asignación automática de esos campos en NEXO.
 
-La sección editorial se utiliza para seleccionar registros y se conserva en el CSV; opcionalmente en una nota N1 del RIS normal. No está documentado un campo RIS que Dialnet NEXO use para asignar automáticamente la sección de su catálogo. Sección original y tipo documental son conceptos distintos.
+La sección editorial se utiliza para seleccionar registros y se conserva en SE de cada registro de ambos RIS y en el CSV. N1 queda reservado para el bloque de referencias en modo con citas. No está documentado un campo RIS que Dialnet NEXO use para asignar automáticamente la sección de su catálogo. Sección original y tipo documental son conceptos distintos.
 
 - En NEXO: Importar datos → Importar revistas → Subir fichero de carga. Selecciona revista y modalidad correspondiente.
 - Revisa antes de confirmar la incorporación.
@@ -56,7 +58,7 @@ Documentación pública: https://fundaciondialnet.unirioja.es/wp-content/uploads
 - https://www.innovasciencesbusiness.org/index.php/ISB/issue/view/23 (secciones publicadas Editorial y Artículos, 1 y 5 respectivos).
 - https://revistas.unica.cu/index.php/regu/issue/view/155 (15 artículos en prueba anterior).
 
-Los tests incluidos simulan números y eventos de HTMLRewriter; no certifican cada tema y versión OJS ni el importador privado NEXO. Prueba con revistas reales tras actualizar ambos despliegues.
+Los tests incluidos simulan números y eventos de HTMLRewriter; no certifican cada tema y versión OJS ni el importador privado NEXO. Prueba con revistas reales tras actualizar GitHub Pages.
 
 ## Alcance y límites
 
