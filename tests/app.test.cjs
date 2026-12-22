@@ -22,9 +22,9 @@ class Element{
 }
 const elements=Object.fromEntries([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>[m[1],new Element()]));
 const $=id=>{assert.ok(elements[id],"Falta elemento HTML "+id);return elements[id];};
-$("export-language").value="primary";$("export-alternatives").checked=true;
+$("export-language").value="iso3";$("export-work-type").checked=true;$("export-alternatives").checked=false;
 const document={getElementById:$,createElement:()=>new Element(),body:new Element()};
-const sample={title:"Artículo de prueba",authors:["Pérez, Ana"],year:"2025",journal:"Revista de prueba",volume:"13",issue:"2",firstPage:"1",lastPage:"5",issn:["2708-6992"],doi:"10.1234/prueba",url:"https://example.org/index.php/revista/article/view/1",language:"es",abstract:"Un resultado.",keywords:["educación"],titleVariants:[{lang:"en",text:"Test article"}],abstractVariants:[{lang:"en",text:"A result."}],type:"research",source:"HTML + OAI-PMH",selected:true};
+const sample={title:"Artículo de prueba",authors:["Pérez, Ana"],year:"2025",journal:"Revista de prueba",volume:"13",issue:"2",firstPage:"1",lastPage:"5",issn:["2708-6992"],doi:"10.1234/prueba",url:"https://example.org/index.php/revista/article/view/1",language:"es",abstract:"Un resultado.",abstractLanguage:"es",keywordVariants:[{lang:"es",text:"educación"}],titleVariants:[{lang:"en",text:"Test article"}],abstractVariants:[{lang:"en",text:"A result."}],type:"research",source:"HTML + OAI-PMH",selected:true};
 let partial=false,gotBlob;
 const context={document,window:{},RISExport:R,RISValidator:V,OJSParser:{analyze:async (_,progress)=>{
  progress(2,2);return {articles:[sample,{...sample,title:"Editorial",type:"editorial",doi:"10.1234/another",url:sample.url+"2"}],issue:{title:"Vol 13, 2",journal:sample.journal},oai:{available:true},enriched:2,failures:partial?1:0,truncated:false};
@@ -41,9 +41,10 @@ vm.runInNewContext(readFileSync(require.resolve("../assets/js/app.js"),"utf8"),c
  assert.match(await gotBlob.text(),/\r\nER  - \r\n/);
  $("select-type").value="research";await $("select-type").fire("change");
  assert.equal($("selection-count").textContent,"1 de 2 seleccionados");
- $("export-language").value="en";await $("export-language").fire("change");await $("preview-button").click();
- assert.match($("ris-preview").value,/TI  - Test article/);
- $("export-language").value="primary";await $("export-language").fire("change");
+ $("export-language").value="iso2";await $("export-language").fire("change");await $("preview-button").click();
+ assert.match($("ris-preview").value,/LA  - es/);
+ assert.match($("ris-preview").value,/TI  - Artículo de prueba/);
+ $("export-language").value="iso3";await $("export-language").fire("change");
  // Primer botón de la última celda = editar.
  await $("articles-body").children[0].children.at(-1).children[0].children[0].click();
  assert.equal($("edit-dialog").open,true);

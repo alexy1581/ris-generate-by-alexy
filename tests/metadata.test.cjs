@@ -1,0 +1,25 @@
+const assert=require("node:assert/strict"),vm=require("node:vm"),fs=require("node:fs");
+const R=require("../assets/js/ris.js"),V=require("../assets/js/validator.js");
+const url="https://revista.example.org/index.php/demo/article/view/7";
+const meta=(name,content,lang="")=>({getAttribute:k=>({name,content,"xml:lang":lang})[k]||null});
+const nodes=[meta("citation_title","Investigación"),meta("citation_language","es-ES"),meta("citation_author","Pérez, Ana"),meta("citation_publication_date","2024"),meta("citation_journal_title","Revista de prueba"),meta("citation_abstract","Wrong English abstract"),meta("citation_keywords","educación; education; educação")];
+const html={querySelectorAll:()=>nodes,querySelector:()=>null,documentElement:{getAttribute:()=>"en"}};
+const values={identifier:[[url,""]],title:[["Investigation","en-US"],["Investigación","es-ES"]],description:[["Wrong English abstract","en-US"],["Resumen correcto","es-ES"],["Resumo português","pt-BR"]],language:[["spa",""]],subject:[["education","en-US"],["educación","es-ES"],["educação","pt-BR"]],type:[["info:eu-repo/semantics/article",""]]};
+const dc={getElementsByTagNameNS:(_,key)=>(values[key]||[]).map(([textContent,l])=>({textContent,getAttributeNS:()=>l}))};
+const xml={getElementsByTagName:()=>[],getElementsByTagNameNS:(_,key)=>key==="dc"?[dc]:[]};
+const window={RISExport:R};
+vm.runInNewContext(fs.readFileSync(require.resolve("../assets/js/metadata.js"),"utf8"),{window,RISExport:R,URL,DOMParser:class{parseFromString(_,mime){return mime==="text/html"?html:xml;}}});
+const M=window.RISMetadata;
+let a=M.parseArticle("test",{url,title:"Investigación",id:"7"},{journal:"Revista de prueba"});
+assert.equal(a.abstract,"Wrong English abstract");assert.equal(a.abstractLanguage,"");
+assert.ok(M.enrichOai(a,"test","es"));
+assert.equal(a.language,"es");assert.equal(a.abstract,"Resumen correcto");assert.equal(a.abstractLanguage,"es-es");
+assert.equal(a.type,"article");
+const data=R.serialize([a]);
+assert.match(data,/LA  - SPA/);assert.match(data,/M3  - Artículo/);assert.match(data,/AB  - Resumen correcto/);assert.match(data,/KW  - educación/);assert.ok(!data.includes("Wrong English"));assert.ok(!data.includes("KW  - education"));assert.ok(!data.includes("KW  - educação"));
+assert.equal(V.validate(a).required.length,0);
+// Si el texto completo es inglés, no convertirlo a español aunque exista título español.
+nodes[1]=meta("citation_language","en");values.language=[["eng",""]];
+a=M.parseArticle("test",{url,title:"Investigación",id:"7"},{journal:"Revista de prueba"});M.enrichOai(a,"test","es");
+assert.equal(a.language,"en");assert.equal(a.abstract,"Wrong English abstract");assert.match(R.serialize([a]),/LA  - ENG/);
+console.log("OK: extracción HTML/OAI con resumen inglés primero y español después; idioma de obra, descriptores y clase genérica conservados.");

@@ -21,12 +21,12 @@ const {pathToFileURL}=require("node:url");
     for(let i=2;i<=count;i++)body+='<article class="obj_article_summary"><h3 class="title"><a href="'+base+'/article/view/'+i+'">Artículo '+i+'</a></h3><a href="'+base+'/article/view/'+i+'/99">PDF</a></article>';
     body+='</div></div></body></html>';
   } else if(u.pathname.includes("/article/view/")){
-    body='<html lang="es"><head><meta name="citation_title" content="'+(k===1?"Editorial":"Investigación "+k)+'"><meta name="citation_author" content="Pérez, Ana"><meta name="citation_author" content="José Núñez"><meta name="citation_publication_date" content="2025-06-01"><meta name="citation_doi" content="10.1234/test.'+k+'"><meta name="citation_volume" content="13"><meta name="citation_issue" content="2"><meta name="citation_firstpage" content="1"><meta name="citation_lastpage" content="10"><meta name="citation_issn" content="2708-6992"><meta name="citation_abstract" content="Resultado p &amp;amp;lt; 0,05"><meta name="citation_keywords" content="educación; ciencia"></head></html>';
+    body='<html lang="es"><head><meta name="citation_title" content="'+(k===1?"Editorial":"Investigación "+k)+'"><meta name="citation_author" content="Pérez, Ana"><meta name="citation_author" content="José Núñez"><meta name="citation_language" content="es"><meta name="citation_publication_date" content="2025-06-01"><meta name="citation_doi" content="10.1234/test.'+k+'"><meta name="citation_volume" content="13"><meta name="citation_issue" content="2"><meta name="citation_firstpage" content="1"><meta name="citation_lastpage" content="10"><meta name="citation_issn" content="2708-6992"><meta name="citation_abstract" content="Wrong English abstract"><meta name="citation_keywords" content="educación; ciencia; education"></head></html>';
   } else if(u.searchParams.get("verb")==="Identify"){
     contentType="text/xml";body='<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/"><Identify><description><identifier><sampleIdentifier>oai:revista.example.org:article/1</sampleIdentifier></identifier></description></Identify></OAI-PMH>';
   } else if(u.searchParams.get("verb")==="GetRecord"){
     const id=u.searchParams.get("identifier").split("/").at(-1);
-    contentType="text/xml";body='<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/"><GetRecord><record><metadata><oai_dc:dc xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier>'+base+'/article/view/'+id+'</dc:identifier><dc:title xml:lang="es">'+(id==="1"?"Editorial":"Investigación "+id)+'</dc:title><dc:title xml:lang="en">Research '+id+'</dc:title><dc:description xml:lang="en">Abstract '+id+'</dc:description><dc:creator>Pérez, Ana</dc:creator></oai_dc:dc></metadata></record></GetRecord></OAI-PMH>';
+    contentType="text/xml";body='<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/"><GetRecord><record><metadata><oai_dc:dc xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier>'+base+'/article/view/'+id+'</dc:identifier><dc:title xml:lang="es">'+(id==="1"?"Editorial":"Investigación "+id)+'</dc:title><dc:title xml:lang="en">Research '+id+'</dc:title><dc:language>spa</dc:language><dc:description xml:lang="en">Wrong English abstract</dc:description><dc:description xml:lang="es">Resultado p &amp;lt; 0,05</dc:description><dc:subject xml:lang="es">educación</dc:subject><dc:subject xml:lang="es">ciencia</dc:subject><dc:subject xml:lang="en">education</dc:subject><dc:creator>Pérez, Ana</dc:creator></oai_dc:dc></metadata></record></GetRecord></OAI-PMH>';
   }else return route.fulfill({status:404,body:"Not found",headers:{"access-control-allow-origin":"*"}});
   return route.fulfill({status:200,contentType,body,headers:{"access-control-allow-origin":"*"}});
  });
@@ -53,8 +53,8 @@ const {pathToFileURL}=require("node:url");
  await page.selectOption("#select-type","research");assert.equal(await page.locator("#selection-count").innerText(),"5 de 6 seleccionados");
  await page.getByRole("button",{name:"Preparar RIS del artículo 2"}).click();
  assert.equal(await page.locator("#selection-count").innerText(),"1 de 6 seleccionados");
- await page.selectOption("#export-language","en");await page.click("#preview-button");assert.match(await page.locator("#ris-preview").inputValue(),/TI  - Research 2/);
- await page.selectOption("#export-language","primary");
+ await page.selectOption("#export-language","iso2");await page.click("#preview-button");assert.match(await page.locator("#ris-preview").inputValue(),/LA  - es/);
+ await page.selectOption("#export-language","iso3");
  await page.getByRole("button",{name:"Editar",exact:true}).nth(1).click();
  await page.fill("#edit-title","Título corregido");
  await page.fill("#edit-authors","");
@@ -71,7 +71,7 @@ const {pathToFileURL}=require("node:url");
  assert.match(await page.locator("#ris-preview").inputValue(),/TI  - Título corregido/);
  assert.ok(!(await page.locator("#ris-preview").inputValue()).includes("DO  - "));
  await page.check("#export-consent");assert.equal(await page.locator("#download-button").isEnabled(),true);
- await page.uncheck("#export-alternatives");assert.equal(await page.locator("#download-button").isEnabled(),false);
+ await page.check("#export-alternatives");assert.equal(await page.locator("#download-button").isEnabled(),false);await page.uncheck("#export-alternatives");
  await page.check("#export-consent");await page.click("#preview-button");
  assert.ok(!(await page.locator("#ris-preview").inputValue()).includes("N1  - "));
  await page.screenshot({path:process.env.SCREENSHOT_PATH||path.join(os.tmpdir(),"ris-stage3-desktop.png"),fullPage:true});

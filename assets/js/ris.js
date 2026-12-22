@@ -24,13 +24,21 @@
   const unique = xs => [...new Set((xs||[]).map(text).filter(Boolean))];
   const lang = s => {
     const l=text(s).toLowerCase().replace(/_/g,"-");
-    const map={spa:"es",esp:"es",spanish:"es",español:"es",eng:"en",english:"en",por:"pt",portuguese:"pt",português:"pt",fra:"fr",fre:"fr",french:"fr"};
+    const map={spa:"es",esp:"es",spanish:"es",español:"es",eng:"en",english:"en",por:"pt",portuguese:"pt",português:"pt",fra:"fr",fre:"fr",french:"fr",francés:"fr",inglés:"en",portugués:"pt",cat:"ca",catalan:"ca",catalán:"ca",glg:"gl",galician:"gl",gallego:"gl",eus:"eu",baq:"eu",basque:"eu",ita:"it",italian:"it",italiano:"it",deu:"de",ger:"de",german:"de",alemán:"de",zho:"zh",chi:"zh",jpn:"ja",rus:"ru",ara:"ar",nld:"nl",dut:"nl",kor:"ko",tur:"tr",pol:"pl",ron:"ro",rum:"ro",ell:"el",gre:"el",ukr:"uk",swe:"sv",dan:"da",fin:"fi",nor:"no",hin:"hi",ind:"id"};
     return map[l]||l;
   };
   const baseLang=s=>lang(s).split("-")[0];
+  const languages={es:["SPA","Español"],en:["ENG","Inglés"],pt:["POR","Portugués"],fr:["FRA","Francés"],ca:["CAT","Catalán"],gl:["GLG","Gallego"],eu:["EUS","Euskera"],it:["ITA","Italiano"],de:["DEU","Alemán"],zh:["ZHO","Chino"],ja:["JPN","Japonés"],ru:["RUS","Ruso"],ar:["ARA","Árabe"],nl:["NLD","Neerlandés"],ko:["KOR","Coreano"],tr:["TUR","Turco"],pl:["POL","Polaco"],ro:["RON","Rumano"],el:["ELL","Griego"],uk:["UKR","Ucraniano"],sv:["SWE","Sueco"],da:["DAN","Danés"],fi:["FIN","Finés"],no:["NOR","Noruego"],hi:["HIN","Hindi"],id:["IND","Indonesio"]};
+  function languageCode(value,format="iso3"){
+    const l=baseLang(value);
+    if(!/^[a-z]{2,3}$/.test(l)||["und","mul","zxx","xx","zz"].includes(l))return "";
+    if(format==="iso2")return l.length===2?l:"";
+    if(format==="name")return languages[l]?.[1]||"";
+    return languages[l]?.[0]||(l.length===3?l.toUpperCase():"");
+  }
   const doi=s=>text(s).replace(/^(?:doi\s*:\s*|https?:\/\/(?:dx\.)?doi\.org\/)/i,"");
   const author=s=>text(s).replace(/\s*,\s*/g,", ");
-  const categories={"research":"Investigación","review":"Revisión","editorial":"Editorial","other":"Otro","unknown":"Sin clasificar"};
+  const categories={"article":"Artículo","research":"Investigación","review":"Revisión","editorial":"Editorial","other":"Otro","unknown":"Sin clasificar"};
   function detectType(...values){
     for(const value of values){
       const s=text(value).toLowerCase().normalize("NFD").replace(/\p{M}/gu,"");
@@ -38,6 +46,7 @@
       if(/\b(review article|review articles|articulos? de revision|revisao|resenas?)\b/.test(s))return "review";
       if(/\b(research articles?|articulos? (?:de investigacion|originales?)|original articles?|artigos? (?:de pesquisa|originais?))\b/.test(s))return "research";
       if(/\b(carta al editor|letter to the editor|book review|correccion|erratum|obituario)\b/.test(s))return "other";
+      if(/^(?:articulo|article|journal article|info:eu-repo\/semantics\/article|http:\/\/purl\.org\/coar\/resource_type\/c_6501)$/.test(s))return "article";
     }return "unknown";
   }
   function variants(xs){
@@ -53,13 +62,18 @@
     }
     return [...m.values()].flat();
   }
+  // Los valores con idioma declarado prevalecen sobre un valor HTML sin idioma.
+  const matching=(xs,l)=>variants(xs).filter(v=>v.lang&&baseLang(v.lang)===baseLang(l));
+  const classLabel=type=>({article:"Artículo",research:"Artículo",review:"Artículo",editorial:"Editorial"})[type]||"";
   function normalize(a){
     const out={...a};
     for(const key of ["title","year","journal","volume","issue","firstPage","lastPage","url","abstract","section","extractionWarning"])out[key]=text(a[key]);
-    out.doi=doi(a.doi);out.language=lang(a.language);
-    out.authors=unique((a.authors||[]).map(author));out.issn=unique(a.issn);out.keywords=unique(a.keywords);
-    out.titleVariants=variants([{text:out.title,lang:out.language},...(a.titleVariants||[])]);
-    out.abstractVariants=variants([{text:out.abstract,lang:out.language},...(a.abstractVariants||[])]);
+    out.doi=doi(a.doi);out.language=lang(a.language);out.titleLanguage=lang(a.titleLanguage??a.language);out.abstractLanguage=lang(a.abstractLanguage);
+    out.authors=unique((a.authors||[]).map(author));out.issn=unique(a.issn);
+    out.titleVariants=variants([{text:out.title,lang:out.titleLanguage},...(a.titleVariants||[])]);
+    out.abstractVariants=variants([{text:out.abstract,lang:out.abstractLanguage},...(a.abstractVariants||[])]);
+    out.keywordVariants=variants(a.keywordVariants??(a.keywords||[]).map(t=>({text:t,lang:""})));
+    out.keywords=unique(out.keywordVariants.map(v=>v.text));
     out.type=Object.hasOwn(categories,a.type)?a.type:detectType(out.section);
     if(out.firstPage && !out.lastPage){
       const p=out.firstPage.match(/^([Ee]?\d+)\s*[-–—]\s*([Ee]?\d+)$/);
@@ -67,31 +81,34 @@
     }
     return out;
   }
-  function localized(a, preference="primary"){
-    const n=normalize(a);if(preference==="primary")return n;
-    const preferred=baseLang(preference);
-    if(preferred===baseLang(n.language))return n;
-    const t=n.titleVariants.find(x=>baseLang(x.lang)===preferred);
-    // Si no existe traducción del título, conservar el idioma principal.
-    if(!t)return n;
-    const ab=n.abstractVariants.find(x=>baseLang(x.lang)===preferred);
-    // No etiquetar un resumen del idioma original como si estuviese traducido.
-    return {...n,title:t.text,language:t.lang,abstract:ab?.text||""};
+  // Exportación NEXO: LA se refiere al artículo real, no al idioma de la interfaz
+  // ni al de una traducción. Solo AB/KW con idioma coincidente se exportan como campos principales.
+  function localized(raw){
+    const n=normalize(raw),l=n.language;
+    const title=matching(n.titleVariants,l)[0],ab=matching(n.abstractVariants,l)[0];
+    return {...n,title:title?.text||n.title,titleLanguage:title?.lang||n.titleLanguage,
+      abstract:ab?.text||"",abstractLanguage:ab?.lang||"",
+      keywords:unique(matching(n.keywordVariants,l).map(x=>x.text)),
+      omittedAbstracts:n.abstractVariants.filter(v=>!v.lang||baseLang(v.lang)!==baseLang(l)),
+      omittedKeywords:n.keywordVariants.filter(v=>!v.lang||baseLang(v.lang)!==baseLang(l))};
   }
-  function serialize(records,{language="primary",alternatives=true}={}){
+  function serialize(records,{languageFormat="iso3",alternatives=false,workType=true}={}){
     return records.map(raw=>{
-      const a=localized(raw,language),lines=[];
+      const a=localized(raw),lines=[];
       const add=(tag,value)=>{const v=text(value);if(v)lines.push(tag+"  - "+v);};
-      add("TY","JOUR");add("TI",a.title);a.authors.forEach(x=>add("AU",x));
+      add("TY","JOUR");
+      // M3 es una etiqueta RIS de tipo de trabajo. El mapeo de la clase en NEXO debe probarse.
+      if(workType)add("M3",classLabel(a.type));
+      add("TI",a.title);a.authors.forEach(x=>add("AU",x));
       add("T2",a.journal);add("PY",a.year);add("VL",a.volume);add("IS",a.issue);
       add("SP",a.firstPage);add("EP",a.lastPage);a.issn.forEach(x=>add("SN",x));
-      add("DO",a.doi);add("UR",a.url);add("LA",a.language);add("AB",a.abstract);
+      add("DO",a.doi);add("UR",a.url);add("LA",languageCode(a.language,languageFormat));add("AB",a.abstract);
       a.keywords.forEach(x=>add("KW",x));
-      // RIS no normaliza campos multilingües repetidos: usar notas opcionales.
+      // N1 conserva variantes como notas, no como descriptores o resúmenes nativos de NEXO.
       if(alternatives){
-        const seen=new Set([a.title,a.abstract].filter(Boolean));
-        for(const [label,arr] of [["Título alternativo",a.titleVariants],["Resumen alternativo",a.abstractVariants]]){
-          for(const v of arr)if(!seen.has(v.text)){add("N1",label+(v.lang?" ["+v.lang+"]":"")+": "+v.text);seen.add(v.text);}
+        for(const [label,arr,used] of [["Título alternativo",a.titleVariants,[a.title]],["Resumen alternativo",a.abstractVariants,[a.abstract]],["Descriptor alternativo",a.keywordVariants,a.keywords]]){
+          const seen=new Set(used.filter(Boolean));
+          for(const v of arr)if(!seen.has(v.text)){add("N1",label+(v.lang?" ["+(languageCode(v.lang)||v.lang)+"]":" [idioma sin confirmar]")+": "+v.text);seen.add(v.text);}
         }
       }
       lines.push("ER  - ");return lines.join("\r\n");
@@ -102,6 +119,6 @@
     if(count===1 && a?.title)parts.push(a.title.slice(0,45));
     return ("RIS_"+parts.filter(Boolean).join("_")).normalize("NFD").replace(/\p{M}/gu,"").replace(/[^a-zA-Z0-9_-]+/g,"-").replace(/-+/g,"-").slice(0,145).replace(/[-_]+$/,"")+".ris";
   }
-  const api={text,unique,lang,baseLang,doi,author,variants,normalize,localized,serialize,fileName,detectType,categories};
+  const api={text,unique,lang,baseLang,languageCode,matching,classLabel,doi,author,variants,normalize,localized,serialize,fileName,detectType,categories};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;else window.RISExport=api;
 })();

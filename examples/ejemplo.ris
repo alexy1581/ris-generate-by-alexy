@@ -1,4 +1,5 @@
 TY  - JOUR
+M3  - Artículo
 TI  - Ejemplo ficticio de investigación educativa
 AU  - García, Lucía
 AU  - Pérez, Mateo
@@ -9,9 +10,8 @@ IS  - 2
 SP  - 1
 EP  - 10
 UR  - https://revista.example.org/index.php/demo/article/view/1
-LA  - es
-AB  - Este resumen es un ejemplo de sintaxis, no corresponde a un artículo publicado.
+LA  - SPA
+AB  - Este resumen es un ejemplo de sintaxis.
 KW  - ejemplo
 KW  - educación
-N1  - Título alternativo [en]: Fictional educational research example
 ER  - 

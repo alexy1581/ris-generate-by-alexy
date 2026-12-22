@@ -10,6 +10,27 @@
     ).map(m => m.getAttribute("content"))));
   }
   const first = (d, names) => values(d, names)[0] || "";
+  function entriesHtml(d,names){
+    return names.flatMap(name=>[...d.querySelectorAll("meta")].filter(m=>
+      (m.getAttribute("name")||m.getAttribute("property")||"").toLowerCase()===name
+    ).map(m=>({text:clean(m.getAttribute("content")),lang:RISExport.lang(m.getAttribute("xml:lang")||m.getAttribute("lang"))}))).filter(x=>x.text);
+  }
+  function uniqueLanguage(xs){
+    const langs=RISExport.unique(xs.map(RISExport.baseLang)).filter(l=>RISExport.languageCode(l));
+    return langs.length===1?langs[0]:"";
+  }
+  function subjects(xs){return xs.flatMap(v=>v.text.split(/[;|]/).map(text=>({text,lang:v.lang}))).filter(v=>v.text.trim());}
+  function mergeAuthoritative(old, fresh){
+    const official=RISExport.variants(fresh), tagged=new Set(official.filter(v=>v.lang).map(v=>v.text));
+    return RISExport.variants([...official,...(old||[]).filter(v=>!tagged.has(clean(v.text)))]);
+  }
+  function selectMetadata(a){
+    const l=a.language;
+    const t=RISExport.matching(a.titleVariants,l)[0],ab=RISExport.matching(a.abstractVariants,l)[0];
+    if(t){a.title=t.text;a.titleLanguage=t.lang;}
+    if(ab){a.abstract=ab.text;a.abstractLanguage=ab.lang;}
+    a.keywords=RISExport.unique(a.keywordVariants.map(v=>v.text));
+  }
   function route(raw, base) {
     try {
       const u = new URL(raw, base);
@@ -53,22 +74,26 @@
     const title=m(["citation_title","dc.title","og:title"]) || clean(d.querySelector(".page_article h1, .article-title, h1.page_title")?.textContent) || link.title;
     const dates=v(["citation_publication_date","citation_date","dc.date","article:published_time"]);
     const authors=v(["citation_author"]); if(!authors.length)authors.push(...v(["dc.creator"]));
-    const language=m(["citation_language","dc.language","og:locale"]) || d.documentElement.getAttribute("lang") || "";
-    const keywords=unique(v(["citation_keywords","dc.subject","keywords"]).flatMap(x=>x.split(/[;|]/)));
+    const language=uniqueLanguage(v(["citation_language"]))||uniqueLanguage(v(["dc.language"]));
+    const titleEntries=entriesHtml(d,["citation_title","dc.title"]);
+    const abstractEntries=entriesHtml(d,["citation_abstract","dc.description"]);
+    const keywordVariants=RISExport.variants(subjects(entriesHtml(d,["citation_keywords","dc.subject","keywords"])));
+    const keywords=RISExport.unique(keywordVariants.map(v=>v.text));
     const abstract=m(["citation_abstract","dc.description"]) || clean(d.querySelector(".item.abstract p, .article-abstract, section.abstract")?.textContent);
     const titles=unique([title,...v(["citation_title","dc.title"])]);
-    return {
+    const article={
       id:link.url,url:link.url,title, authors, year:dates.map(x=>x.match(/\b(?:19|20|21)\d{2}\b/)?.[0]).find(Boolean)||"",
       doi:m(["citation_doi","dc.identifier.doi"]).replace(/^https?:\/\/(?:dx\.)?doi\.org\//i,""),
       journal:m(["citation_journal_title","prism.publicationname"])||issue.journal,
       volume:m(["citation_volume"]),issue:m(["citation_issue"]),
       firstPage:m(["citation_firstpage"]),lastPage:m(["citation_lastpage"]),
-      issn:unique(v(["citation_issn","prism.issn","prism.eissn"])),language,abstract,keywords,
-      titleVariants:titles.map(t=>({text:t,lang:t===title?language:""})),
-      abstractVariants:unique([abstract,...v(["citation_abstract","dc.description"])]).map(t=>({text:t,lang:t===abstract?language:""})),
+      issn:unique(v(["citation_issn","prism.issn","prism.eissn"])),language,titleLanguage:titleEntries.find(x=>x.text===title)?.lang||"",abstract,abstractLanguage:abstractEntries.find(x=>x.text===abstract)?.lang||"",keywords,keywordVariants,
+      titleVariants:RISExport.variants([...titleEntries,...titles.map(text=>({text,lang:""}))]),
+      abstractVariants:RISExport.variants([...abstractEntries,{text:abstract,lang:""}]),
       section:link.section||"",type:RISExport.detectType(link.section, m(["dc.type","citation_article_type"]), /^editorial(?:\s|$|:)/i.test(title)?"editorial":""),
       selected:true,source:"HTML",extractionWarning:(!m(["citation_title","dc.title"])&&!authors.length)?"La página no expuso metadatos bibliográficos habituales.":""
     };
+    selectMetadata(article);return article;
   }
   function oaiDocument(xml) {
     const d=new DOMParser().parseFromString(xml,"application/xml");
@@ -83,19 +108,23 @@
     const target=route(article.url);
     // Solo incorporar el registro si uno de sus identificadores apunta al artículo exacto.
     if(!target||!ids.some(id=>route(id)?.url===target.url))return false;
-    const langMatch=e=>e.lang.toLowerCase().split(/[-_]/)[0]===prefer.split(/[-_]/)[0];
-    const combine=(a,b)=>RISExport.variants([...a,...b]);
-    article.titleVariants=combine(article.titleVariants,entries("title"));
-    article.abstractVariants=combine(article.abstractVariants,entries("description"));
-    const t=article.titleVariants.find(langMatch);if(t){article.title=t.text;article.language=t.lang;}
+    // dc:language describe la publicación. Nunca sustituirlo por el idioma del título alternativo.
+    const oaiLanguage=uniqueLanguage(entries("language").map(x=>x.text));
+    if(oaiLanguage){
+      if(article.language&&RISExport.baseLang(article.language)!==RISExport.baseLang(oaiLanguage))
+        article.languageConflict=true;
+      else article.language=oaiLanguage;
+    }
+    article.titleVariants=mergeAuthoritative(article.titleVariants,entries("title"));
+    article.abstractVariants=mergeAuthoritative(article.abstractVariants,entries("description"));
+    article.keywordVariants=mergeAuthoritative(article.keywordVariants,subjects(entries("subject")));
+    selectMetadata(article);
+    // Mantener un resumen sin idioma disponible para revisión manual, no exportarlo como español.
     if(!article.title)article.title=article.titleVariants[0]?.text||"";
-    const ab=article.abstractVariants.find(langMatch)||article.abstractVariants.find(e=>e.lang===article.language);
-    if(ab||!article.abstract)article.abstract=(ab||article.abstractVariants[0])?.text||"";
     if(!article.authors.length)article.authors=unique(entries("creator").map(x=>x.text));
     if(!article.year)article.year=entries("date").map(x=>x.text.match(/\b(?:19|20|21)\d{2}\b/)?.[0]).find(Boolean)||"";
     if(!article.doi)article.doi=ids.map(id=>id.replace(/^https?:\/\/(?:dx\.)?doi\.org\//i,"")).find(id=>/^10\.\d+\/\S+$/i.test(id))||"";
-    article.keywords=unique([...article.keywords,...entries("subject").map(x=>x.text)]);
-    if(!article.language)article.language=entries("language")[0]?.text||"";
+
     if(article.title&&article.authors.length)article.extractionWarning="";
     if(article.type==="unknown")article.type=RISExport.detectType(...entries("type").map(x=>x.text));
     article.source="HTML + OAI-PMH";
