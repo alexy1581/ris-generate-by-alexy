@@ -25,39 +25,44 @@
     const el=$("diagnostics");el.className="diagnostic "+kind;el.textContent=message;
   }
   const selected=()=>articles.filter(a=>a.selected);
-  const options=()=>({withCitations:$("export-mode").value==="citations",bilingualTitle:$("export-bilingual").checked,sectionNote:$("export-section-note").checked,languageFormat:$("export-language").value,alternatives:$("export-alternatives").checked,workType:$("export-work-type").checked});
+  const options=(withCitations=false)=>({withCitations,bilingualTitle:true,languageFormat:"iso3",alternatives:false,workType:true});
   function refreshExport(){
-    prepared=null;$("preview-panel").hidden=true;$("ris-preview").value="";
+    prepared=null;$("preview-panel").hidden=true;$("preview-button").setAttribute("aria-expanded","false");
+    $("ris-preview").value="";$("citations-preview").value="";
     $("export-consent").checked=false;$("partial-consent").checked=false;
     const records=selected(),n=records.length;
-    const citationMode=$("export-mode").value==="citations";
-    $("export-alternatives").disabled=citationMode;$("export-section-note").disabled=citationMode;
     const referenceCount=records.reduce((sum,a)=>sum+a.references.length,0);
-    $("citations-summary").textContent=referenceCount+" referencias en "+records.filter(a=>a.references.length).length+" de "+n+" artículos seleccionados."+(citationMode?" Se incluirán como N1 - References:.":" No se incluirán en el RIS normal.");
+    const sectionCount=R.sectionGroups(records).filter(g=>g.key).length;
+    $("citations-summary").textContent=sectionCount+" sección(es) editorial(es) · "+referenceCount+" referencias disponibles en "+records.filter(a=>a.references.length).length+" de "+n+" artículos.";
     $("export-panel").hidden=loading||articles.length===0;
+    $("export-utilities").hidden=$("export-panel").hidden;
     $("export-count").textContent=n+" registro(s)";
-    const result=V.validateSelection(records,options());
+    const result=V.validateSelection(records,options()),cited=V.validateSelection(records,options(true));
     const errors=result.reduce((s,v)=>s+v.required.length,0),warnings=result.reduce((s,v)=>s+v.warnings.length,0);
-    const el=$("export-feedback");el.className="diagnostic "+(errors?"error":warnings||partial?"warning":"success");
-    el.textContent=!n?"Selecciona al menos un artículo.":errors?errors+" error(es) y "+warnings+" aviso(s). Corrige o deselecciona los registros con errores.":warnings?warnings+" aviso(s) en "+n+" registros. Revísalos antes de descargar.":n+" registros listos para exportar.";
+    const citationWarnings=cited.reduce((s,v)=>s+v.warnings.length,0);
+    const el=$("export-feedback");el.className="diagnostic "+(errors?"error":citationWarnings||partial?"warning":"success");
+    el.textContent=!n?"Selecciona al menos un artículo.":errors?errors+" error(es). Corrige o deselecciona los registros con errores.":citationWarnings?warnings+" aviso(s) generales y "+(citationWarnings-warnings)+" de referencias. Revisa los avisos antes de descargar.":n+" registros listos para exportar.";
     if(n&&partial)el.textContent+=" El análisis puede estar incompleto.";
     const list=$("export-issues-list");list.replaceChildren();
-    for(const v of result){
-      for(const [kind,items] of [["Error",v.required],["Aviso",v.warnings]])for(const msg of items){
+    for(const [i,v] of result.entries()){
+      const citationOnly=cited[i].warnings.filter(msg=>!v.warnings.includes(msg));
+      for(const [kind,items] of [["Error",v.required],["Aviso",v.warnings],["Solo con referencias",citationOnly]])for(const msg of items){
         const li=document.createElement("li");li.textContent=kind+" · "+(v.article.title||"Sin título")+": "+msg;list.append(li);
       }
     }
-    $("export-issues").hidden=!errors&&!warnings;$("export-issues").open=!!errors;
-    $("export-consent-wrap").hidden=!warnings||!!errors;
+    $("export-issues").hidden=!errors&&!citationWarnings;$("export-issues").open=!!errors;
+    $("export-consent-wrap").hidden=!citationWarnings||!!errors;
     $("partial-consent-wrap").hidden=!partial||!n||!!errors;
-    prepared={records,errors,warnings,options:options()};
+    prepared={records,errors,warnings,citationWarnings};
     updateExportButtons();
   }
   function updateExportButtons(){
-    const valid=prepared&&prepared.records.length&&!prepared.errors&&!loading;
+    const valid=Boolean(prepared&&prepared.records.length&&!prepared.errors&&!loading);
+    const consent=$("export-consent").checked,partialOK=!partial||$("partial-consent").checked;
     $("preview-button").disabled=!valid;
     $("download-links").disabled=!prepared||!prepared.records.length||loading;
-    $("download-button").disabled=!valid||(prepared.warnings&&!$("export-consent").checked)||(partial&&!$("partial-consent").checked);
+    $("download-button").disabled=!valid||!partialOK||Boolean(prepared?.warnings&&!consent);
+    $("download-citations-button").disabled=!valid||!partialOK||Boolean(prepared?.citationWarnings&&!consent);
   }
   function renderSections(){
     const list=$("section-list");list.replaceChildren();
@@ -105,7 +110,7 @@
       const actions=document.createElement("div");
       const button=document.createElement("button");button.type="button";button.className="text-button";button.textContent="Editar";button.addEventListener("click",()=>edit(i));actions.append(button);
       const one=document.createElement("button");one.type="button";one.className="text-button";one.textContent="Solo este RIS";one.setAttribute("aria-label","Preparar RIS del artículo "+(i+1));
-      one.addEventListener("click",()=>{articles.forEach((x,j)=>x.selected=j===i);$("select-type").value="custom";render();$("export-panel").scrollIntoView({block:"nearest"});if(!$("preview-button").disabled)showPreview();});actions.append(one);
+      one.addEventListener("click",()=>{articles.forEach((x,j)=>x.selected=j===i);$("select-type").value="custom";render();$("export-panel").scrollIntoView({block:"nearest"});});actions.append(one);
       cell(actions);body.append(row);
     }
     $("article-count").textContent=articles.length+" artículos";updateSelection();
@@ -136,23 +141,31 @@
   $("select-all").addEventListener("change",e=>{articles.forEach(a=>a.selected=e.target.checked);$("select-type").value=e.target.checked?"all":"custom";render();});
   $("select-type").addEventListener("change",e=>{const type=e.target.value;if(type==="custom")return;articles.forEach(a=>a.selected=type==="all"||a.type===type);render();});
   $("validate-button").addEventListener("click",()=>{
-    const records=selected(),v=V.validateSelection(records,options());
+    const records=selected(),v=V.validateSelection(records,options(true));
     const errors=v.reduce((s,x)=>s+x.required.length,0),warnings=v.reduce((s,x)=>s+x.warnings.length,0);
     diag("Validación: "+records.length+" artículos, "+errors+" errores y "+warnings+" avisos. Consulta el detalle de exportación.",errors?"error":warnings?"warning":"success");refreshExport();
   });
-  for(const id of ["export-mode","export-language","export-alternatives","export-work-type","export-bilingual","export-section-note"])$(id).addEventListener("change",refreshExport);
   for(const id of ["export-consent","partial-consent"])$(id).addEventListener("change",updateExportButtons);
-  function showPreview(){
+  function prepareFile(withCitations=false){
     if(!prepared||prepared.errors||!prepared.records.length)return null;
-    const data=R.serialize(prepared.records,prepared.options);
-    const filename=R.fileName(prepared.records[0],prepared.records.length,activeIssue.journal,prepared.options.withCitations);
-    $("ris-preview").value=data;$("filename-preview").textContent=filename+" · "+new Blob([data]).size+" bytes";
-    $("preview-panel").hidden=false;return {data,filename};
+    const data=R.serialize(prepared.records,options(withCitations));
+    const filename=R.fileName(prepared.records[0],prepared.records.length,activeIssue.journal,withCitations);
+    return {data,filename};
   }
-  $("preview-button").addEventListener("click",showPreview);
-  $("download-button").addEventListener("click",()=>{
-    if($("download-button").disabled)return;
-    const file=showPreview();if(!file)return;
+  function showPreview(){
+    for(const [withCitations,id,name] of [[false,"ris-preview","filename-preview"],[true,"citations-preview","citations-filename-preview"]]){
+      const file=prepareFile(withCitations);if(!file)return;
+      $(id).value=file.data;$(name).textContent=file.filename+" · "+new Blob([file.data]).size+" bytes";
+    }
+    $("preview-panel").hidden=false;$("preview-button").setAttribute("aria-expanded","true");
+  }
+  $("preview-button").addEventListener("click",()=>{
+    if($("preview-panel").hidden)showPreview();
+    else{$("preview-panel").hidden=true;$("preview-button").setAttribute("aria-expanded","false");}
+  });
+  for(const [id,withCitations] of [["download-button",false],["download-citations-button",true]])$(id).addEventListener("click",()=>{
+    if($(id).disabled)return;
+    const file=prepareFile(withCitations);if(!file)return;
     const url=URL.createObjectURL(new Blob([file.data],{type:"application/x-research-info-systems;charset=utf-8"}));
     const a=document.createElement("a");a.href=url;a.download=file.filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
     diag("Archivo RIS preparado para descargar: "+file.filename,"success");
@@ -164,11 +177,11 @@
     const a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
     diag("Listado de enlaces y secciones preparado: "+name,"success");
   });
-  $("copy-ris").addEventListener("click",async()=>{
-    // La vista previa de textarea normaliza sus saltos de línea; copiar el original CRLF.
-    const file=showPreview();if(!file)return;
+  for(const [id,withCitations,previewId] of [["copy-ris",false,"ris-preview"],["copy-citations",true,"citations-preview"]])$(id).addEventListener("click",async()=>{
+    // Copia el archivo original con saltos CRLF, no la versión normalizada del textarea.
+    const file=prepareFile(withCitations);if(!file)return;
     try{await navigator.clipboard.writeText(file.data);diag("Texto RIS copiado.","success");}
-    catch{$("ris-preview").focus();$("ris-preview").select();diag("Texto seleccionado. Pulsa Ctrl+C para copiar.","info");}
+    catch{$(previewId).focus();$(previewId).select();diag("Texto seleccionado. Pulsa Ctrl+C para copiar.","info");}
   });
   $("volume-form").addEventListener("submit",async e=>{
     e.preventDefault();const button=$("analyze-button"),progress=$("progress");if(loading)return;

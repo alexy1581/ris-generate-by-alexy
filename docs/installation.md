@@ -1,17 +1,17 @@
-# Instalación — etapa 3.2
+# Instalación — etapa 3.2.1
 
 ## Actualizar el proyecto ya creado
 
 1. Descarga una copia del repositorio en https://github.com/alexy1581/ris-generate-by-alexy (Code → Download ZIP).
-2. Descarga y extrae el ZIP 3.2 en Windows. Entra en la carpeta hasta que veas index.html, assets y worker.
-3. Abre el repositorio, rama main, pulsa Add file → Upload files. Arrastra index.html, assets, docs, tests, examples, README.md y worker. Conserva .nojekyll y LICENSE. No subas el ZIP ni una carpeta envolvente.
-4. Commit changes: «Etapa 3.2: selección editorial y referencias». Confirma en main.
+2. Descarga y extrae el ZIP 3.2.1 en Windows. Entra en la carpeta hasta que veas index.html, assets y worker.
+3. Abre el repositorio, rama main, pulsa Add file → Upload files. Arrastra index.html, assets, docs, tests, examples, y README.md. Conserva .nojekyll y LICENSE. No subas el ZIP ni una carpeta envolvente.
+4. Commit changes: «Etapa 3.2.1: exportación simplificada y secciones». Confirma en main.
 5. En GitHub: Settings → Pages, conserva main y /(root). Actions muestra la publicación.
 6. En Cloudflare: Workers & Pages → ris-generate-by-alexy-worker → Settings → Builds, conserva repositorio alexy1581/ris-generate-by-alexy, rama main, Root directory worker, Build command vacío, Deploy command npx wrangler@latest deploy. No deshabilites builds. Verifica el despliegue en Deployments.
-7. Espera que ambos despliegues terminen. Endpoint https://ris-generate-by-alexy-worker.alexy1581.workers.dev/ debe indicar version 3.2.0, status ready, mode public_ojs, rateLimitReady true.
-8. Abre https://alexy1581.github.io/ris-generate-by-alexy/ y pulsa Ctrl+F5; verifica Etapa 3 · v3.2.0.
+7. Espera la publicación de GitHub Pages. Endpoint https://ris-generate-by-alexy-worker.alexy1581.workers.dev/ debe indicar version 3.2.0, status ready, mode public_ojs, rateLimitReady true.
+8. Abre https://alexy1581.github.io/ris-generate-by-alexy/ y pulsa Ctrl+F5; verifica Etapa 3 · v3.2.1.
 
-**Importante:** a diferencia de la 3.1, es necesario actualizar worker/index.js. El Worker anterior descartaba las secciones y referencias durante la proyección de páginas. No hay que crear otro Worker, añadir dominios, cambiar tokens o eliminar protecciones. Si la conexión automática no despliega, revisa Builds/Deployments y reintenta el build del commit de main.
+**Importante:** si ya utilizas el Worker 3.2.0, esta actualización solo cambia la aplicación web. No hace falta modificar Cloudflare. Se entrega el Worker 3.2.0 idéntico en el ZIP para instalaciones completas. Conserva las protecciones.
 
 ## Instalación de cero (otra cuenta)
 

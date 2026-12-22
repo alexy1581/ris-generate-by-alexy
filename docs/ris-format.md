@@ -1,6 +1,6 @@
-# RIS normal y con citas (3.2)
+# RIS normal y con citas (3.2.1)
 
-Un registro por artículo seleccionado; UTF-8 sin BOM, CRLF, comienza TY y termina ER. Campos principales: TY JOUR, M3 Artículo/Editorial si conocido y activado, TI título y subtítulo publicado/alternativo inglés opcional, AU uno por autor, T2 revista, PY año, VL volumen, IS número, SP/EP páginas, SN ISSN, DO DOI, UR página del artículo, LA código de idioma, AB resumen y KW descriptores del idioma real confirmado.
+Un registro por artículo seleccionado; UTF-8 sin BOM, CRLF, comienza TY y termina ER. Campos principales: TY JOUR, M3 Artículo/Editorial si conocido, TI título y subtítulo publicado/alternativo inglés disponible, AU uno por autor, T2 revista, PY año, VL volumen, IS número, SE sección editorial original, SP/EP páginas, SN ISSN, DO DOI, UR página del artículo, LA código de idioma, AB resumen y KW descriptores del idioma real confirmado.
 
 ## RIS con citas
 
@@ -18,6 +18,6 @@ El importador de RIS con citas omitió UR en pruebas reales; el RIS normal sí l
 
 ## Secciones editoriales
 
-Se extrae el nombre original, se permite editarlo y seleccionar una o varias secciones. El CSV auxiliar incluye la sección y enlaces del subconjunto; no es un formato de importación Dialnet. El usuario puede guardar la sección como nota N1 en RIS normal (opcional y no confirmado como mapeo a sección NEXO). No se usa M3 para guardar una sección; M3 se deja para tipo documental.
+Se extrae el nombre original, se permite editarlo y seleccionar una o varias secciones. El CSV auxiliar incluye la sección y enlaces del subconjunto; no es un formato de importación Dialnet. Cada registro de ambos RIS incluye automáticamente la etiqueta SE con el nombre original de su sección, por ejemplo `SE  - Artículos de investigación`. Si se desconoce, se omite y se avisa para corregir el dato. No está confirmado que NEXO interprete SE como sección de catálogo. N1 se reserva para References en el modo con referencias. No se usa M3 para guardar una sección; M3 se deja para tipo documental.
 
-AB/KW se exportan en el idioma confirmado de la obra; otros idiomas se conservan para edición. No se anteponen códigos a KW. Nota de variantes en N1 solo en RIS normal. Un título alternativo inglés confirmado o subtítulo publicado puede concatenarse en TI (opcional). 
+AB/KW se exportan en el idioma confirmado de la obra; otros idiomas se conservan para edición. No se anteponen códigos a KW. Las variantes restantes quedan disponibles en el editor. Un título alternativo inglés confirmado o subtítulo publicado se concatena automáticamente en TI cuando corresponde. 

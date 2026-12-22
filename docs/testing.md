@@ -1,4 +1,4 @@
-# Pruebas de la etapa 3.2
+# Pruebas de la etapa 3.2.1
 
 Desde la raíz, con Node.js disponible:
 
@@ -13,17 +13,17 @@ node tests/sections.test.cjs
 
 Pruebas locales sin conexión: normalización y formato RIS; idioma y OAI simulado; controles simulados de selección por sección, tipo e individual, edición, CSV, RIS con citas y bloqueos; límites y rutas del Worker; proyección de secciones y bibliografía mediante eventos HTMLRewriter simulados; grupos y formato. Estas pruebas no usan credenciales NEXO ni el runtime Cloudflare.
 
-Prueba con navegador opcional: instala Playwright y su Chromium según su documentación, ejecuta node tests/browser.cjs (o CHROMIUM_PATH con navegador compatible). Simula revistas y valida controles/descargas. En la sesión de desarrollo de 3.2 no pudo ejecutarse porque no estaba disponible el ejecutable Chromium. Se entrega la prueba para repetirla localmente.
+Prueba con navegador opcional: instala Playwright y su Chromium según su documentación, ejecuta node tests/browser.cjs (o CHROMIUM_PATH con navegador compatible). Simula revistas y valida controles/descargas. En la sesión de desarrollo de 3.2.1 no pudo ejecutarse porque no estaba disponible el ejecutable Chromium. Se entrega la prueba para repetirla localmente.
 
 ## Prueba de aceptación en los servicios reales
 
-1. Actualiza GitHub y Cloudflare. El Worker debe mostrar versión 3.2.0 y rateLimitReady:true.
+1. Actualiza GitHub Pages; conserva el Worker 3.2.0. El Worker debe mostrar versión 3.2.0 y rateLimitReady:true.
 2. Abre https://www.innovasciencesbusiness.org/index.php/ISB/issue/view/23 . El sumario publicado muestra Editorial (1) y Artículos (5).
 3. Selecciona solo Editorial: 1 artículo seleccionado; luego deselecciona todo y marca Artículos: 5. Marca ambas: 6. Desmarca manualmente un artículo y comprueba la casilla parcial de su sección.
 4. Revisa cualquier sección no identificada en Editar. Corrige si procede.
-5. Exporta RIS normal y RIS con citas (si existen referencias visibles). Comprueba que TY/ER coinciden con selección, UR permanece, y N1 - References aparece solo en el modo citas.
+5. Exporta RIS normal y RIS con citas (si existen referencias visibles). Comprueba que TY/ER coinciden con selección, UR permanece, SE contiene la sección original de cada artículo en ambos formatos y N1 - References aparece solo en el modo con referencias.
 6. Descarga el CSV y comprueba los enlaces y secciones de los artículos seleccionados.
 7. Prueba también https://revistas.unica.cu/index.php/regu/issue/view/155 (15 artículos en prueba anterior; disponibilidad externa variable).
-8. Revisa los registros en NEXO sin cargar dos veces el mismo volumen. El enlace puede no mapearse en RIS con citas; usa CSV como apoyo.
+8. Revisa los registros en NEXO sin cargar dos veces el mismo volumen. El enlace puede no mapearse en RIS con citas; verifica también si SE asigna automáticamente las secciones. Usa CSV como apoyo.
 
 Los ejemplos son sintéticos, no deben cargarse en catálogos oficiales.

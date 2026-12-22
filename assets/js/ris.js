@@ -94,7 +94,7 @@
       omittedAbstracts:n.abstractVariants.filter(v=>!v.lang||baseLang(v.lang)!==baseLang(l)),
       omittedKeywords:n.keywordVariants.filter(v=>!v.lang||baseLang(v.lang)!==baseLang(l))};
   }
-  function serialize(records,{languageFormat="iso3",alternatives=false,workType=true,withCitations=false,bilingualTitle=false,sectionNote=false}={}){
+  function serialize(records,{languageFormat="iso3",alternatives=false,workType=true,withCitations=false,bilingualTitle=false}={}){
     return records.map(raw=>{
       const a=localized(raw),lines=[];
       const add=(tag,value)=>{const v=text(value);if(v)lines.push(tag+"  - "+v);};
@@ -109,6 +109,8 @@
       }
       add("TI",title);a.authors.forEach(x=>add("AU",x));
       add("T2",a.journal);add("PY",a.year);add("VL",a.volume);add("IS",a.issue);
+      // SE conserva el nombre original de la sección en ambos formatos. Su mapeo en NEXO requiere prueba.
+      add("SE",a.section);
       add("SP",a.firstPage);add("EP",a.lastPage);a.issn.forEach(x=>add("SN",x));
       add("DO",a.doi);add("UR",a.url);add("LA",languageCode(a.language,languageFormat));add("AB",a.abstract);
       a.keywords.forEach(x=>add("KW",x));
@@ -120,8 +122,7 @@
         }
       }
       // El bloque de citas usa exactamente la variante N1 validada por Alexy.
-      // Las notas alternativas y de sección no se mezclan con las referencias.
-      if(sectionNote&&!withCitations&&a.section)add("N1","Sección editorial: "+a.section);
+      // No se mezclan otras notas N1 con las referencias.
       if(withCitations&&a.references.length){
         // Evitar que una referencia que empiece por una etiqueta RIS se interprete como un campo nuevo.
         const refs=a.references.map(r=>/^[A-Z0-9]{2}\s+-/.test(r)?" "+r:r);
