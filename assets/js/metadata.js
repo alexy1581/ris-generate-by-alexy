@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const clean = v => String(v ?? "").replace(/\s+/g, " ").trim();
+  const clean = window.RISExport.text;
   const unique = xs => [...new Set(xs.map(clean).filter(Boolean))];
   const doc = html => new DOMParser().parseFromString(html, "text/html");
   function values(d, names) {
@@ -40,7 +40,8 @@
       if(source && (r.prefix!==source.prefix || (r.query && new URL(r.url).searchParams.get("journal")!==base.searchParams.get("journal"))))continue;
       const isTitle=!!a.closest(".title, .article-title, h2, h3, h4, .obj_article_summary");
       const title=clean(a.textContent);
-      const candidate={url:r.url,id:r.id,title:isTitle&&!/^(pdf|html|epub|xml|doi)$/i.test(title)?title:""};
+      const section=clean(a.closest(".section, .issue-section, .section-toc")?.querySelector("h2,h3,.section-title")?.textContent);
+      const candidate={url:r.url,id:r.id,section,title:isTitle&&!/^(pdf|html|epub|xml|doi)$/i.test(title)?title:""};
       if(!map.has(r.url)||(!map.get(r.url).title&&candidate.title))map.set(r.url,candidate);
     }
     return {title:clean(d.querySelector(".page_issue h1, .page_title, h1")?.textContent)||clean(d.title),
@@ -65,6 +66,7 @@
       issn:unique(v(["citation_issn","prism.issn","prism.eissn"])),language,abstract,keywords,
       titleVariants:titles.map(t=>({text:t,lang:t===title?language:""})),
       abstractVariants:unique([abstract,...v(["citation_abstract","dc.description"])]).map(t=>({text:t,lang:t===abstract?language:""})),
+      section:link.section||"",type:RISExport.detectType(link.section, m(["dc.type","citation_article_type"]), /^editorial(?:\s|$|:)/i.test(title)?"editorial":""),
       selected:true,source:"HTML",extractionWarning:(!m(["citation_title","dc.title"])&&!authors.length)?"La página no expuso metadatos bibliográficos habituales.":""
     };
   }
@@ -82,7 +84,7 @@
     // Solo incorporar el registro si uno de sus identificadores apunta al artículo exacto.
     if(!target||!ids.some(id=>route(id)?.url===target.url))return false;
     const langMatch=e=>e.lang.toLowerCase().split(/[-_]/)[0]===prefer.split(/[-_]/)[0];
-    const combine=(a,b)=>{const m=new Map();for(const x of [...a,...b]){if(!m.has(x.text)||x.lang)m.set(x.text,x);}return [...m.values()];};
+    const combine=(a,b)=>RISExport.variants([...a,...b]);
     article.titleVariants=combine(article.titleVariants,entries("title"));
     article.abstractVariants=combine(article.abstractVariants,entries("description"));
     const t=article.titleVariants.find(langMatch);if(t){article.title=t.text;article.language=t.lang;}
@@ -95,6 +97,7 @@
     article.keywords=unique([...article.keywords,...entries("subject").map(x=>x.text)]);
     if(!article.language)article.language=entries("language")[0]?.text||"";
     if(article.title&&article.authors.length)article.extractionWarning="";
+    if(article.type==="unknown")article.type=RISExport.detectType(...entries("type").map(x=>x.text));
     article.source="HTML + OAI-PMH";
     return true;
   }

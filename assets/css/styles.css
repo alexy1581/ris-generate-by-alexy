@@ -99,3 +99,29 @@ dialog::backdrop{background:#142b4677}
 .edit-grid input,.edit-grid textarea{display:block;width:100%;border:1px solid #d9e2ed;border-radius:8px;padding:10px;margin-top:5px;font:inherit;font-weight:400;color:var(--ink)}
 .edit-grid textarea{resize:vertical}
 @media(max-width:600px){.edit-grid{grid-template-columns:1fr}.results-card{padding:17px}.results-head{align-items:flex-start;gap:8px}}
+
+/* Etapa 3: controles de selección y exportación */
+.selection-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px;font-size:12px}
+.selection-toolbar label,.export-options label{font-weight:700;color:#43566c}
+.selection-toolbar select,.export-options select,.edit-grid select{padding:10px 12px;border:1px solid #d9e2ed;border-radius:8px;color:var(--ink);background:#fff;font:inherit;max-width:100%}
+.selection-toolbar .field-help{margin:0 auto 0 0;color:#526174}
+.export-card{border:1px solid #c9d9ed;background:#f7faff;border-radius:12px;margin-top:24px;padding:20px}
+.export-head,.preview-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.export-head h3{font:700 19px Manrope;color:var(--navy);margin:0}
+.export-head .field-help{margin:6px 0 14px}
+.export-options{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:center;font-size:12px}
+.export-options select{display:block;width:100%;margin-top:5px}
+.check-label{display:flex;align-items:flex-start;gap:9px;font-size:12px;line-height:1.5;margin:12px 0;color:#43566c}
+.check-label input{margin:2px 0 0;accent-color:var(--blue);width:16px;height:16px;flex:0 0 auto}
+.export-card details{font-size:12px;margin:10px 0;color:#43566c}
+.export-card details summary{cursor:pointer;font-weight:700}
+.export-card details ul{margin:10px 0;padding-left:20px;max-height:210px;overflow:auto}
+.export-card details li{margin:5px 0;overflow-wrap:anywhere}
+.preview-head{font-size:12px;font-weight:700;margin:17px 0 8px;color:var(--navy)}
+#ris-preview{display:block;width:100%;border:1px solid #d9e2ed;border-radius:8px;padding:13px;background:#fff;color:#172638;font:12px/1.6 ui-monospace,Consolas,monospace;resize:vertical;max-height:450px}
+#filename-preview{overflow-wrap:anywhere;margin-bottom:0}
+.edit-grid select{display:block;width:100%;margin-top:5px;font-size:12px}
+td .text-button{display:block;white-space:nowrap;padding:4px 0}
+td:nth-child(5){max-width:190px;overflow-wrap:anywhere}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #2d6cdf;outline-offset:2px}
+@media(max-width:600px){.export-options{grid-template-columns:1fr}.export-head{align-items:flex-start;flex-wrap:wrap}.export-card{padding:14px}.selection-toolbar select{flex:1}.export-actions button{flex:1;white-space:normal}.export-head .field-help{margin-bottom:5px}}

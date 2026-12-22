@@ -1,54 +1,72 @@
-# RIS GENERATE By Alexy — Etapa 2.1, acceso público
+# RIS GENERATE By Alexy — Etapa 3 (v3.0.0)
 
-Esta actualización reemplaza el intermediario de la Etapa 2. Los usuarios pueden introducir dominios HTTPS de revistas desconocidas, sin que el administrador tenga que registrarlos previamente. Conserva la interfaz de GitHub Pages, los archivos de assets y la URL del Worker existente.
+Genera un fichero bibliográfico RIS a partir de la URL pública del número de una revista OJS. Proyecto gratuito, licencia MIT.
 
-## Qué archivos reemplazar en GitHub
+- Repositorio: https://github.com/alexy1581/ris-generate-by-alexy
+- Aplicación: https://alexy1581.github.io/ris-generate-by-alexy/
+- Worker: https://ris-generate-by-alexy-worker.alexy1581.workers.dev/
 
-Sube el contenido de este paquete a la raíz de `alexy1581/ris-generate-by-alexy`. Se actualizan README.md, worker/index.js, worker/wrangler.toml, docs/installation.md, docs/testing.md y tests/smoke.mjs. NO borres ni vuelvas a subir la carpeta assets. Conserva especialmente assets/js/config.js y la URL real que ya configuraste allí. Subir los archivos a GitHub no despliega el Worker: haz uno de los procedimientos siguientes.
+## Actualización rápida (si ya completaste la etapa 2.1)
 
-## Opción A — Panel de Cloudflare
+1. Guarda una copia del repositorio actual (Code → Download ZIP).
+2. Descomprime el ZIP de etapa 3. Entra en la carpeta que contiene `index.html`.
+3. En GitHub abre tu repositorio y entra en **Add file → Upload files**.
+4. Arrastra **index.html, assets, docs, tests, examples y README.md** a la raíz. Conserva cualquier otro archivo propio del repositorio. No arrastres el ZIP ni una carpeta envolvente. El archivo `.nojekyll` y la licencia ya existentes deben mantenerse.
+5. Confirma en la rama `main` utilizando el mensaje `Etapa 3: generación RIS para Dialnet`.
+6. Espera la publicación de GitHub Pages. Abre la aplicación y pulsa Ctrl+F5. Debe aparecer **Etapa 3 · v3.0.0**.
+7. Prueba los enlaces de la sección siguiente.
 
-1. Abre https://dash.cloudflare.com/ y selecciona el Worker existente. Copia su nombre exacto.
-2. En Edit code, sustituye todo el código por worker/index.js y despliega.
-3. En Settings, Variables and Secrets, elimina ALLOWED_HOSTS si existe (el código nuevo no lo usa).
-4. Si tu panel ofrece un binding de tipo **Rate Limiting**, configúralo así: nombre RIS_RATE_LIMITER, namespace ID 20261221 (elige uno que no compartas con otro Worker), límite 120, periodo 60 segundos. Si no aparece esa opción, utiliza la opción B mediante Wrangler.
-5. En Settings → Runtime, establece la fecha de compatibilidad 2026-12-21 y añade el flag global_fetch_strictly_public (si la interfaz no permite editarlo, usa la opción B).
-6. Aplica y despliega los cambios de producción. Abre la URL base del Worker. Debe mostrar mode: public_ojs, status: ready y rateLimitReady: true. Si status: configure_rate_limiter, no está lista la protección. No desactives la comprobación.
+**No es necesario cambiar Cloudflare.** La carpeta worker de este paquete es una copia del código de etapa 2.1 y su configuración de producción, para instalación completa o respaldo. Si tu Worker funciona, NO vuelvas a subir esa carpeta. La URL real de tu Worker ya está en assets/js/config.js. No se incorporan claves ni secretos.
 
-## Opción B — Despliegue con Wrangler (configuración reproducible)
+Si instalas desde cero, sigue [Instalación completa](docs/installation.md).
 
-Si no puedes configurar el binding o el flag desde el panel, esta opción los configura utilizando wrangler.toml.
+## Uso
 
-1. Instala Node.js LTS desde https://nodejs.org/en/download si no lo tienes.
-2. Descomprime este ZIP. Abre `worker/wrangler.toml` en el Bloc de notas. Cambia SOLO el valor de `name` si el nombre de tu Worker en Cloudflare es distinto de `ris-generate-by-alexy-worker`. Guarda el archivo.
-3. Abre la carpeta worker descomprimida en el Explorador de Windows. Escribe `cmd` en la barra de direcciones y pulsa Enter. En la ventana debe verse la ruta de esa carpeta.
-4. Ejecuta `node -v` y `npm -v` para comprobar la instalación.
-5. Ejecuta `npx wrangler@latest login`. Si pregunta si deseas instalar el paquete, escribe y y pulsa Enter. Autoriza Wrangler en tu cuenta Cloudflare desde el navegador.
-6. Ejecuta `npx wrangler@latest deploy`. Si gestionas varias cuentas, selecciona la cuenta que contiene el Worker que ya usas. Verifica el nombre y cualquier aviso antes de confirmar la publicación. Wrangler instala el código, el binding y el flag desde el archivo de configuración.
-7. Comprueba que la dirección workers.dev coincide con la que tenías antes. Si cambia, actualiza `workerUrl` en `assets/js/config.js` en GitHub.
+1. Pega la URL del número OJS. Analiza y espera a que termine el proceso.
+2. Consulta el listado. Por defecto se seleccionan todos los registros; usa las casillas, el selector de tipo o «Solo este RIS» para escoger uno o varios.
+3. Revisa y edita metadatos. El tipo de publicación puede modificarse manualmente cuando la detección automática no lo reconoce.
+4. En «Exportar RIS para Dialnet», selecciona el idioma del título/resumen y si deseas conservar traducciones en notas N1. Si no existe título en el idioma elegido, se conserva el principal; si existe título traducido pero no resumen traducido, no se etiqueta el resumen original como traducción.
+5. Pulsa **Validar registros**. Corrige errores o deselecciona el registro. Los avisos pueden aceptarse expresamente.
+6. Pulsa **Vista previa RIS** para ver el contenido exacto (el navegador muestra saltos LF en el cuadro de texto, pero el archivo y la copia usan CRLF).
+7. Pulsa **Descargar RIS**. Se crea un fichero UTF-8 sin BOM en tu equipo, sin enviar los datos editados a otro servicio. No se almacena en el Worker.
 
-## Comprobación
+## Enlaces para pruebas
 
-Abre la URL base del Worker: debe devolver un JSON parecido a:
+Pruebas de etapa 2 realizadas previamente con ambos números:
+- https://revistas.unica.cu/index.php/regu/issue/view/155 — 15 registros esperados.
+- https://www.innovasciencesbusiness.org/index.php/ISB/issue/view/23 — 6 registros esperados (incluida una editorial).
 
-```json
-{"ok":true,"service":"RIS GENERATE By Alexy","status":"ready","mode":"public_ojs","rateLimitReady":true}
-```
+En la etapa 3 se probaron automáticamente ficheros sintéticos equivalentes de 15 y 6 registros; se debe repetir la prueba con las revistas reales tras actualizar GitHub Pages.
 
-Visita https://alexy1581.github.io/ris-generate-by-alexy/ y prueba números reales de dos revistas con dominios distintos. Usa URLs de número, no la página de portada: /issue/view/ID.
+## Importar en Dialnet
 
-## Controles y límites
+Con una cuenta editorial habilitada, entra en https://dialnet.unirioja.es/nexo/. La documentación de Fundación Dialnet (formación de revistas, diciembre de 2025, página 43) muestra una opción de importación RIS desde fichero.
 
-- El Worker ya no necesita ALLOWED_HOSTS. Solo admite dominios HTTPS públicos, rutas de números/artículos OJS y operaciones OAI Identify/GetRecord.
-- Bloquea IP literales, credenciales, puertos no estándar, rutas administrativas, parámetros inesperados y redirecciones fuera del dominio (excepto cambio de www).
-- Cloudflare bloquea destinos privados/reservados en su salida de red global; el flag global_fetch_strictly_public aplica el encaminamiento público en la misma zona.
-- El intermediario conserva solo etiquetas bibliográficas y enlaces OJS en el HTML y limita las respuestas. El XML OAI se comprueba y limita antes de retornarse. No proporciona páginas web completas como proxy genérico. La detección no garantiza que todos los sitios sean realmente OJS.
-- El binding de límite de peticiones es obligatorio; se limita aproximadamente a 120 peticiones por minuto por IP y por host en una ubicación de Cloudflare. El Origin permitido limita uso desde navegadores, pero no autentica a usuarios. Los límites son aproximados y el riesgo de abuso de un servicio público no desaparece. Supervisa errores y consumo en Cloudflare.
-- La cuota del plan Free es de 100000 peticiones diarias por cuenta; un número puede consumir varias peticiones por artículo. Mantén el plan gratuito y respeta las restricciones de acceso de las revistas.
-- No se garantiza el funcionamiento de todas las revistas: HTTPS, plantillas, CORS/redirección, seguridad del sitio y metadatos disponibles condicionan la compatibilidad. Se mantiene la Etapa 2: la descarga RIS aún no está implementada.
-- Pruebas ejecutadas: sintaxis y pruebas unitarias con respuestas simuladas. La extracción mediante HTMLRewriter necesita verificarse en el Worker desplegado. No se ha probado la integración con revistas reales.
+- Localiza **Importar datos → Importar revistas → Subir fichero de carga**.
+- Selecciona la revista correcta, elige **RIS** como formato y adjunta el fichero descargado.
+- Revisa el resultado de importación (títulos, autores, año, revista, volumen, número, páginas/e-locadores, DOI, ISSN, resumen y palabras clave) antes de confirmar cualquier incorporación al catálogo.
+- No selecciones «RIS con citas»: esta aplicación exporta registros descriptivos, no bibliografías citadas.
+- El ejemplo incluido contiene datos ficticios: úsalo solo para inspeccionar la sintaxis, no para crear registros reales.
 
-Documentación oficial:
-https://developers.cloudflare.com/workers/runtime-apis/fetch/
-https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/
-https://developers.cloudflare.com/workers/platform/limits/
+Fuente oficial: https://fundaciondialnet.unirioja.es/wp-content/uploads/2025/12/Formacion-revistas-02-12-25.pdf#page=43
+
+No se dispone de una prueba real de importación autorizada en NEXO ni de una especificación pública exhaustiva de su mapeo de etiquetas. La salida es RIS estándar, no una certificación oficial de compatibilidad. Los campos N1, idiomas o ISSN múltiples pueden requerir revisión en NEXO.
+
+## Alcance y límites
+
+- Se mantiene la lógica OJS HTML + OAI-PMH de etapa 2.1. Funciona con rutas habituales modernas y algunas rutas con parámetros usadas por versiones anteriores, pero no se garantiza cada versión, tema ni instalación. El Worker solo admite HTTPS público y un conjunto restringido de rutas. No es necesario registrar dominios de revistas.
+- El Worker cuenta con controles de rutas, tamaño, redirección, destinos públicos y limitación obligatoria de peticiones. No deshabilites esas protecciones. Los planes gratuitos tienen cuotas y restricciones.
+- Un análisis puede incluir hasta 250 artículos; fallos o límites se muestran y exigen confirmación antes de la descarga parcial.
+- La clasificación automática depende de información pública de sección/tipo y del título editorial. El Worker existente no proyecta la sección original; si no se deduce el tipo, se muestra «Sin clasificar». Puedes corregirlo en Editar. No se inventan tipos ni apellidos.
+- Se preserva el orden de autores y los nombres tal como aparecen, normalizando espacios y comas. Si la fuente no separa apellidos, el usuario debe verificar el orden; no se infiere a partir del último término.
+- Los errores obligatorios y los duplicados exactos de URL o DOI bloquean la exportación. La validación es bibliográfica local, no validación de Dialnet ni consulta de DOI/ISSN.
+- El software no reconstruye caracteres ya perdidos en la revista; revisa símbolos dudosos. No guarda archivos en un servidor o cuenta. El análisis y las ediciones se conservan solo durante la página abierta.
+
+## Documentación y pruebas
+
+- [Instalación](docs/installation.md)
+- [Formato RIS](docs/ris-format.md)
+- [Pruebas](docs/testing.md)
+- [Ejemplo de sintaxis](examples/ejemplo.ris)
+
+© RIS GENERATE By Alexy. Licencia MIT.

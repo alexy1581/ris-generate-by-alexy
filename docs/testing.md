@@ -1,10 +1,41 @@
-# Pruebas
+# Protocolo de pruebas — v3.0.0
 
-Con Node.js 18 o superior, ejecuta `node tests/smoke.mjs` desde la raíz del paquete. Pruebas simuladas: tres dominios no registrados, autorización de origen, destinos/rutas bloqueados, protección de límites obligatoria, límite por minuto, redirecciones y respuesta OAI.
+## Pruebas automáticas ejecutadas
 
-Prueba pendiente tras desplegar en Cloudflare:
-1. La URL del Worker responde status=ready, mode=public_ojs y rateLimitReady=true.
-2. Analiza al menos dos números de dominios públicos de OJS distintos desde GitHub Pages.
-3. Contrasta artículos detectados y campos bibliográficos con los que aparecen en OJS.
-4. Confirma la vista previa, edición, selección y validación.
-5. Comprueba los errores y el consumo de peticiones desde Cloudflare.
+Desde la raíz del proyecto, con Node.js:
+
+    node tests/ris.test.cjs
+    node tests/app.test.cjs
+    node tests/smoke.mjs
+
+Resultados: aprobadas las tres pruebas. Se verificó también la sintaxis de los archivos JavaScript de la interfaz. Se comprobaron:
+- RIS con 15 y 6 registros sintéticos, UTF-8, CRLF, etiquetas TY/ER, nombres seguros.
+- Normalización de caracteres, autores, DOI, palabras clave y variantes de idioma.
+- Validación, duplicados DOI/URL, avisos, prevención de etiquetas introducidas mediante saltos de línea.
+- Flujo de selección por tipo, edición, generación de Blob, descarga y confirmación de análisis parcial mediante DOM simulado.
+- Pruebas de seguridad del Worker con respuestas simuladas (el Worker de etapa 2.1 no ha cambiado).
+
+## Prueba integral de navegador incluida
+
+El script tests/browser.cjs analiza dos números ficticios de 15 y 6 registros, descarga los ficheros y comprueba los bytes, el idioma y otros controles. El navegador Chromium no estaba disponible en el entorno de desarrollo de esta entrega; esta prueba se entrega preparada, pero no se pudo ejecutar allí.
+
+Para ejecutarla localmente, instala Node.js y desde la raíz del proyecto:
+
+    npm install --no-save playwright
+    npx playwright install chromium
+    node tests/browser.cjs
+
+La captura predeterminada se guarda en el directorio temporal; puedes configurar SCREENSHOT_PATH. El proyecto no depende de Playwright para funcionar en GitHub Pages.
+
+## Pruebas de aceptación en producción
+
+1. Abre la versión publicada después del despliegue.
+2. Introduce https://revistas.unica.cu/index.php/regu/issue/view/155. Comprueba que se detecten 15 registros (si el número no ha cambiado).
+3. Marca todos; revisa los avisos y descarga el archivo. Comprueba que contiene 15 líneas TY y 15 líneas ER.
+4. Repite con https://www.innovasciencesbusiness.org/index.php/ISB/issue/view/23. Debe detectar 6 registros (incluida una editorial).
+5. Selecciona solo un artículo; selecciona otro idioma disponible y verifica que no se generen artículos duplicados.
+6. Edita un título, vuelve a generar el archivo y verifica la edición. Elimina el autor temporalmente; la descarga debe quedar bloqueada. Restaura los autores.
+7. Prueba en Firefox o Chrome y un dispositivo móvil.
+8. En NEXO (con permiso editorial), carga uno de los ficheros reales como RIS y revisa los campos en la etapa anterior a confirmar la incorporación. Si existe cualquier diferencia, comparte un RIS aceptado o la captura de la vista previa para ajustar el mapeo de campos.
+
+La aceptación de NEXO, la compatibilidad con todas las versiones OJS y el funcionamiento de la etapa 3 contra las revistas reales quedan pendientes de estas pruebas de producción. Las dos revistas sí fueron probadas en la etapa 2 anterior.
