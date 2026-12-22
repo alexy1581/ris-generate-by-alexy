@@ -138,3 +138,14 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 #section-summary{margin-bottom:0}
 
 .export-utilities{margin-top:10px;gap:20px}.export-utilities .text-button{font-size:12px}.export-actions button{min-width:150px}.text-button:disabled{opacity:.5;cursor:not-allowed}
+
+
+/* Resumen de selección: cantidades separadas de los avisos de validación. */
+.export-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:4px 0 8px}
+.export-stat{display:flex;flex-direction:column;gap:5px;min-width:0;border:1px solid #dce5f0;border-radius:9px;background:#fff;padding:13px 15px}
+.export-stat dt{color:#53677e;font-size:12px;font-weight:600;line-height:1.4}
+.export-stat dd{color:var(--navy);font:800 27px/1.2 Manrope,"DM Sans",sans-serif;letter-spacing:-.025em;margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.export-stat:first-child dd{color:#176b50}
+.export-coverage{color:#53677e;margin:6px 0 12px}
+@media(max-width:600px){.export-stats{gap:6px}.export-stat{padding:10px 8px}.export-stat dt{font-size:11px}.export-stat dd{font-size:23px}}
+@media(max-width:480px){.export-stats{grid-template-columns:1fr}.export-stat{flex-direction:row;align-items:center;justify-content:space-between}}

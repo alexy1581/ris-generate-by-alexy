@@ -33,16 +33,31 @@
     const records=selected(),n=records.length;
     const referenceCount=records.reduce((sum,a)=>sum+a.references.length,0);
     const sectionCount=R.sectionGroups(records).filter(g=>g.key).length;
-    $("citations-summary").textContent=sectionCount+" sección(es) editorial(es) · "+referenceCount+" referencias disponibles en "+records.filter(a=>a.references.length).length+" de "+n+" artículos.";
+    $("export-section-count").textContent=String(sectionCount);
+    $("export-count").textContent=String(n);
+    $("export-reference-count").textContent=String(referenceCount);
+    $("citations-summary").textContent=n?records.filter(a=>a.references.length).length+" de "+n+" artículos con referencias detectadas.":"";
+    $("citations-summary").hidden=!n;
     $("export-panel").hidden=loading||articles.length===0;
     $("export-utilities").hidden=$("export-panel").hidden;
-    $("export-count").textContent=n+" registro(s)";
     const result=V.validateSelection(records,options()),cited=V.validateSelection(records,options(true));
     const errors=result.reduce((s,v)=>s+v.required.length,0),warnings=result.reduce((s,v)=>s+v.warnings.length,0);
     const citationWarnings=cited.reduce((s,v)=>s+v.warnings.length,0);
-    const el=$("export-feedback");el.className="diagnostic "+(errors?"error":citationWarnings||partial?"warning":"success");
-    el.textContent=!n?"Selecciona al menos un artículo.":errors?errors+" error(es). Corrige o deselecciona los registros con errores.":citationWarnings?warnings+" aviso(s) generales y "+(citationWarnings-warnings)+" de referencias. Revisa los avisos antes de descargar.":n+" registros listos para exportar.";
+    const bibliographyWarnings=citationWarnings-warnings;
+    const el=$("export-feedback");
+    el.className="diagnostic "+(!n?"info":errors?"error":citationWarnings||partial?"warning":"success");
+    const notices=[
+      warnings?warnings+" "+(warnings===1?"aviso general de validación":"avisos generales de validación"):"",
+      bibliographyWarnings?bibliographyWarnings+" "+(bibliographyWarnings===1?"aviso de validación bibliográfica":"avisos de validación bibliográfica")+" (solo RIS con referencias)":""
+    ].filter(Boolean);
+    if(!n)el.textContent="Selecciona al menos un artículo.";
+    else if(errors)el.textContent=errors+" "+(errors===1?"error de validación":"errores de validación")+". Corrige o deselecciona los registros con errores.";
+    else if(notices.length)el.textContent=notices.join(" y ")+". Revisa el detalle antes de descargar.";
+    else el.textContent=n+" "+(n===1?"artículo listo":"artículos listos")+" para exportar.";
     if(n&&partial)el.textContent+=" El análisis puede estar incompleto.";
+    $("export-consent-text").textContent=bibliographyWarnings&&!warnings
+      ?"He revisado los avisos bibliográficos y acepto descargar el RIS con referencias."
+      :"He revisado los avisos y acepto exportar los registros seleccionados.";
     const list=$("export-issues-list");list.replaceChildren();
     for(const [i,v] of result.entries()){
       const citationOnly=cited[i].warnings.filter(msg=>!v.warnings.includes(msg));

@@ -7,13 +7,13 @@
   <meta name="description" content="RIS GENERATE By Alexy: herramienta gratuita para preparar archivos RIS a partir de volúmenes de revistas OJS.">
   <title>RIS GENERATE By Alexy</title>
   <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/css/styles.css?v=3.2.1">
-    <script src="assets/js/config.js?v=3.2.1" defer></script>
-  <script src="assets/js/ris.js?v=3.2.1" defer></script>
-  <script src="assets/js/metadata.js?v=3.2.1" defer></script>
-  <script src="assets/js/validator.js?v=3.2.1" defer></script>
-  <script src="assets/js/ojs-parser.js?v=3.2.1" defer></script>
-  <script src="assets/js/app.js?v=3.2.1" defer></script>
+  <link rel="stylesheet" href="assets/css/styles.css?v=3.2.2">
+    <script src="assets/js/config.js?v=3.2.2" defer></script>
+  <script src="assets/js/ris.js?v=3.2.2" defer></script>
+  <script src="assets/js/metadata.js?v=3.2.2" defer></script>
+  <script src="assets/js/validator.js?v=3.2.2" defer></script>
+  <script src="assets/js/ojs-parser.js?v=3.2.2" defer></script>
+  <script src="assets/js/app.js?v=3.2.2" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -60,7 +60,7 @@
     <section class="workspace section-wrap" id="generador">
       <div class="section-heading">
         <div><span class="eyebrow">GENERADOR</span><h2>Procesar un volumen</h2></div>
-        <span class="version-pill">Etapa 3 · v3.2.1</span>
+        <span class="version-pill">Etapa 3 · v3.2.2</span>
       </div>
 
       <div class="generator-card">
@@ -104,10 +104,16 @@
           <button class="secondary-button" type="button" id="validate-button">Validar registros</button>
         </div>
         <section class="export-card" id="export-panel" aria-labelledby="export-heading" hidden>
-          <div class="export-head"><div><h3 id="export-heading">Exportar RIS para Dialnet</h3><p class="field-help">Ambos formatos incluyen las secciones editoriales de los artículos seleccionados.</p></div><span id="export-count" class="pending-pill">0 registros</span></div>
-          <p class="field-help" id="citations-summary"></p><div id="export-feedback" role="status" class="diagnostic" aria-live="polite"></div>
+          <div class="export-head"><div><h3 id="export-heading">Exportar RIS para Dialnet</h3><p class="field-help">Ambos formatos incluyen las secciones editoriales de los artículos seleccionados.</p></div></div>
+          <dl class="export-stats" aria-label="Resumen de la selección" aria-live="polite">
+            <div class="export-stat"><dt>Secciones editoriales</dt><dd id="export-section-count">0</dd></div>
+            <div class="export-stat"><dt>Artículos seleccionados</dt><dd id="export-count">0</dd></div>
+            <div class="export-stat"><dt>Referencias bibliográficas</dt><dd id="export-reference-count">0</dd></div>
+          </dl>
+          <p class="field-help export-coverage" id="citations-summary"></p>
+          <div id="export-feedback" role="status" class="diagnostic" aria-live="polite"></div>
           <details id="export-issues" hidden><summary>Ver detalle de validación</summary><ul id="export-issues-list"></ul></details>
-          <label class="check-label" id="export-consent-wrap" hidden><input id="export-consent" type="checkbox"> He revisado los avisos y acepto exportar los registros seleccionados.</label>
+          <label class="check-label" id="export-consent-wrap" hidden><input id="export-consent" type="checkbox"> <span id="export-consent-text">He revisado los avisos y acepto exportar los registros seleccionados.</span></label>
           <label class="check-label" id="partial-consent-wrap" hidden><input id="partial-consent" type="checkbox"> Entiendo que el análisis puede estar incompleto y deseo exportar solo los registros recuperados.</label>
           <div class="results-actions export-actions">
             <button class="secondary-button" type="button" id="download-button">RIS sin referencias</button>
