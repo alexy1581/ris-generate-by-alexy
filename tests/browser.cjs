@@ -77,7 +77,7 @@ const {pathToFileURL}=require("node:url");
  assert.match(refFile.suggestedFilename(),/\.zip$/);
  const oneDownload=page.waitForEvent("download");await page.getByRole("button",{name:"Descargar referencias TXT del artículo 2",exact:true}).click();
  const one=await oneDownload;
- assert.equal(await readFile(await one.path(),"utf8"),"Autor A (2020). Primera referencia.\r\nAutor B (2021). Segunda referencia.\r\n");
+ assert.equal(await readFile(await one.path(),"utf8"),"Autor A (2020). Primera referencia.\r\n\r\nAutor B (2021). Segunda referencia.");
  assert.match(csv,/Artículos de investigación/);assert.ok(!csv.includes('"Editorial";'));
  await page.getByRole("checkbox",{name:"Seleccionar sección Editorial",exact:true}).check();
  assert.equal(await page.locator("#selection-count").innerText(),"6 de 6 seleccionados");

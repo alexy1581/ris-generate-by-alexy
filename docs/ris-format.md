@@ -1,4 +1,4 @@
-# RIS normal y con citas (3.3.1)
+# RIS normal y con citas (3.3.2)
 
 Un registro por artículo seleccionado; UTF-8 sin BOM, CRLF, comienza TY y termina ER. Campos principales: TY JOUR, M3 Artículo/Editorial si conocido, TI título y subtítulo publicado/alternativo inglés disponible, AU uno por autor, T2 revista, PY año, VL volumen, IS número, SE sección editorial original, SP/EP páginas, SN ISSN, DO DOI, UR página del artículo, LA código de idioma, AB resumen y KW descriptores del idioma real confirmado.
 

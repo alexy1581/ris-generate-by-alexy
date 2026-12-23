@@ -1,4 +1,4 @@
-# Pruebas de la etapa 3.3.1
+# Pruebas de la etapa 3.3.2
 
 Desde la raíz, con Node.js disponible:
 
@@ -17,7 +17,7 @@ La prueba de controles incluye el caso de 15 artículos de 2 secciones con 614 r
 
 Pruebas locales sin conexión: normalización y formato RIS; idioma y OAI simulado; controles simulados de selección por sección, tipo e individual, edición, CSV NEXO sin citas, TXT individual, ZIP de TXT con CRC32, RIS con citas y bloqueos; límites y rutas del Worker; proyección de secciones y bibliografía mediante eventos HTMLRewriter simulados; grupos y formato. Estas pruebas no usan credenciales NEXO ni el runtime Cloudflare.
 
-Prueba con navegador opcional: instala Playwright y su Chromium según su documentación, ejecuta node tests/browser.cjs (o CHROMIUM_PATH con navegador compatible). Simula revistas y valida controles/descargas. En la sesión de desarrollo de 3.3.1 no pudo ejecutarse porque no estaba disponible el ejecutable Chromium. Se entrega la prueba para repetirla localmente.
+Prueba con navegador opcional: instala Playwright y su Chromium según su documentación, ejecuta node tests/browser.cjs (o CHROMIUM_PATH con navegador compatible). Simula revistas y valida controles/descargas. En la sesión de desarrollo de 3.3.2 no pudo ejecutarse porque no estaba disponible el ejecutable Chromium. Se entrega la prueba para repetirla localmente.
 
 ## Prueba de aceptación en los servicios reales
 

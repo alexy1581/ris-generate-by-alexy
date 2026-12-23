@@ -1,4 +1,4 @@
-# RIS GENERATE By Alexy — Etapa 3.3.1 (v3.3.1)
+# RIS GENERATE By Alexy — Etapa 3.3.2 (v3.3.2)
 
 Herramienta gratuita y de código abierto (MIT) para preparar RIS, CSV y listados TXT de números publicados con OJS. Los ficheros se generan en el navegador.
 
@@ -16,7 +16,7 @@ Herramienta gratuita y de código abierto (MIT) para preparar RIS, CSV y listado
 - Detecta bibliografías públicas HTML de OJS en plantillas habituales y permite editar las referencias (una por línea). Si no se detectan referencias no se presume que no existan: revisa el artículo y el aviso.
 - Conserva el subtítulo publicado o título inglés confirmado cuando está disponible, automáticamente.
 - Exporta CSV editorial completo para Excel (punto y coma, UTF-8 BOM) y CSV tabulado para NEXO (UTF-8 sin BOM). El CSV NEXO usa la estructura probada por Alexy (04A/06A), incluye secciones y no contiene referencias. La clase documental no se asignó automáticamente en las pruebas.
-- Descarga un TXT de referencias desde cada fila o un ZIP con un TXT por artículo seleccionado. Cada referencia ocupa una línea (CRLF, UTF-8, sin BOM). Los archivos de artículos sin referencias recuperadas quedan vacíos, nunca insertan texto de relleno.
+- Descarga un TXT de referencias desde cada fila o un ZIP con un TXT por artículo seleccionado. Cada referencia ocupa una línea, separada de la siguiente por una línea en blanco (CRLF doble, UTF-8, sin BOM y sin saltos finales). Los archivos de artículos sin referencias recuperadas quedan vacíos, nunca insertan texto de relleno.
 - Detecta posibles casos de paginación independiente, rangos solapados y ausencia de páginas. Nunca modifica SP/EP ni inventa numeración.
 - Conserva revisión multilingüe de AB/KW, detección de DOI/URL duplicados, validación y vista previa.
 
@@ -26,11 +26,11 @@ Herramienta gratuita y de código abierto (MIT) para preparar RIS, CSV y listado
 2. Descomprime el ZIP nuevo y entra a la carpeta que contiene index.html.
 3. Abre el repositorio en la rama main; **Add file → Upload files**.
 4. Sube index.html, assets, docs, tests, examples, README.md a la raíz (no el ZIP ni una carpeta envolvente). Conserva .nojekyll y LICENSE; si no existen, añádelos.
-5. Confirma el commit «Etapa 3.3.1: CSV NEXO y referencias TXT».
+5. Confirma el commit «Etapa 3.3.2: TXT de referencias con línea en blanco».
 6. Espera GitHub Pages (Actions) (publicación automática). Si ya ejecutas el Worker 3.2.0, no necesitas actualizarlo ni cambiar su configuración. Se incluye una copia idéntica en el ZIP completo.
 7. En Cloudflare, conserva la conexión Git a alexy1581/ris-generate-by-alexy en main, directorio worker y comando npx wrangler@latest deploy. No cambies ni desactives el rate limiter ni el flag global_fetch_strictly_public.
 8. Verifica que el endpoint Worker muestre status ready, mode public_ojs, version 3.2.0 y rateLimitReady true. Si no aparece la versión, revisa Deployments/Builds y el último commit.
-9. Abre GitHub Pages, recarga Ctrl+F5, y comprueba la versión 3.3.1.
+9. Abre GitHub Pages, recarga Ctrl+F5, y comprueba la versión 3.3.2.
 
 Más detalles en [Instalación](docs/installation.md). El archivo wrangler.toml conserva el nombre, fecha de compatibilidad y protecciones de la etapa anterior.
 

@@ -6,8 +6,8 @@
   const slug=s=>String(s||"").normalize("NFD").replace(/\p{M}/gu,"").replace(/[^a-zA-Z0-9_-]+/g,"-").replace(/-+/g,"-").replace(/^[-_]+|[-_]+$/g,"");
   function text(raw){
     const a=R.normalize(raw);
-    // Una referencia por línea, sin encabezados, numeración añadida ni texto de aviso.
-    return a.references.length?a.references.join("\r\n")+"\r\n":"";
+    // Una línea vacía entre cada referencia, sin encabezados, numeración ni saltos finales.
+    return a.references.join("\r\n\r\n");
   }
   function fileName(raw,index=0){
     const a=R.normalize(raw);

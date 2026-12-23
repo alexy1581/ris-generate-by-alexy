@@ -84,7 +84,7 @@ vm.runInNewContext(readFileSync(require.resolve("../assets/js/app.js"),"utf8"),c
  const zipBytes = new Uint8Array(await gotBlob.arrayBuffer());
  assert.deepEqual(zipBytes,T.archive([sample],sample.journal).bytes);
  await $("articles-body").children[0].children.at(-1).children[0].children[2].click();
- assert.equal(await gotBlob.text(),sample.references.join("\r\n")+"\r\n");
+ assert.equal(await gotBlob.text(),sample.references.join("\r\n\r\n"));
  let second=$("section-list").children[1].children[0];second.checked=true;await second.fire("change");assert.equal($("selection-count").textContent,"2 de 2 seleccionados");
  await $("preview-button").click();
  assert.ok(!$("ris-preview").value.includes("N1  - References:"));
