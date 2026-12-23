@@ -7,15 +7,16 @@
   <meta name="description" content="RIS GENERATE By Alexy: herramienta gratuita para preparar archivos RIS a partir de volúmenes de revistas OJS.">
   <title>RIS GENERATE By Alexy</title>
   <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/css/styles.css?v=3.3.0">
-    <script src="assets/js/config.js?v=3.3.0" defer></script>
-  <script src="assets/js/ris.js?v=3.3.0" defer></script>
-  <script src="assets/js/metadata.js?v=3.3.0" defer></script>
-  <script src="assets/js/validator.js?v=3.3.0" defer></script>
-  <script src="assets/js/ojs-parser.js?v=3.3.0" defer></script>
-  <script src="assets/js/pagination.js?v=3.3.0" defer></script>
-  <script src="assets/js/csv.js?v=3.3.0" defer></script>
-  <script src="assets/js/app.js?v=3.3.0" defer></script>
+  <link rel="stylesheet" href="assets/css/styles.css?v=3.3.1">
+    <script src="assets/js/config.js?v=3.3.1" defer></script>
+  <script src="assets/js/ris.js?v=3.3.1" defer></script>
+  <script src="assets/js/metadata.js?v=3.3.1" defer></script>
+  <script src="assets/js/validator.js?v=3.3.1" defer></script>
+  <script src="assets/js/ojs-parser.js?v=3.3.1" defer></script>
+  <script src="assets/js/pagination.js?v=3.3.1" defer></script>
+  <script src="assets/js/csv.js?v=3.3.1" defer></script>
+  <script src="assets/js/references.js?v=3.3.1" defer></script>
+  <script src="assets/js/app.js?v=3.3.1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -62,7 +63,7 @@
     <section class="workspace section-wrap" id="generador">
       <div class="section-heading">
         <div><span class="eyebrow">GENERADOR</span><h2>Procesar un volumen</h2></div>
-        <span class="version-pill">Etapa 3 · v3.3.0</span>
+        <span class="version-pill">Etapa 3 · v3.3.1</span>
       </div>
 
       <div class="generator-card">
@@ -128,12 +129,19 @@
 
         </div>
         <section class="export-card csv-card" id="csv-panel" aria-labelledby="csv-heading" hidden>
-          <div class="export-head"><div><h3 id="csv-heading">Exportar CSV</h3><p class="field-help">Metadatos completos de los artículos seleccionados, incluidas referencias y secciones.</p></div></div>
+          <div class="export-head"><div><h3 id="csv-heading">Exportar CSV</h3><p class="field-help">Metadatos de los artículos seleccionados, incluidas las secciones editoriales.</p></div></div>
           <div class="results-actions export-actions">
             <button class="primary-button" type="button" id="download-links">CSV completo (Excel)</button>
-            <button class="secondary-button" type="button" id="download-tsv">CSV tabulado (prueba NEXO)</button>
+            <button class="secondary-button" type="button" id="download-tsv">CSV para NEXO</button>
           </div>
-          <p class="field-help csv-note">El CSV tabulado es experimental: las columnas todavía no están confirmadas por NEXO. Revisa el resultado antes de grabar una importación.</p>
+          <p class="field-help csv-note">El CSV para NEXO no incluye referencias. La clase documental requiere revisión manual.</p>
+        </section>
+        <section class="export-card" id="references-panel" aria-labelledby="references-heading" hidden>
+          <div class="export-head"><div><h3 id="references-heading">Referencias bibliográficas en TXT</h3><p class="field-help">Un TXT por artículo seleccionado, una referencia por línea. Pega el contenido en «Añadir listado de referencias» de NEXO.</p></div></div>
+          <p class="field-help" id="txt-coverage" role="status" aria-live="polite"></p>
+          <div class="results-actions export-actions">
+            <button class="primary-button" type="button" id="download-reference-zip">Descargar TXT por artículo (.zip)</button>
+          </div>
         </section>
           <div id="preview-panel" hidden>
             <div class="preview-head"><label for="ris-preview">RIS sin referencias</label><button type="button" id="copy-ris" class="text-button">Copiar texto</button></div>

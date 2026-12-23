@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const $=id=>document.getElementById(id),R=RISExport,V=RISValidator,P=RISPagination,C=RISCSV;
+  const $=id=>document.getElementById(id),R=RISExport,V=RISValidator,P=RISPagination,C=RISCSV,T=RISReferences;
   let articles=[],editing=-1,activeIssue={},partial=false,loading=false,prepared=null;
   const fields=[
     ["title","Título"],["authors","Autores (uno por línea; Apellido, Nombre si se conoce)","list"],["year","Año"],["doi","DOI"],
@@ -41,6 +41,9 @@
     $("export-panel").hidden=loading||articles.length===0;
     $("export-utilities").hidden=$("export-panel").hidden;
     $("csv-panel").hidden=$("export-panel").hidden;
+    $("references-panel").hidden=$("export-panel").hidden;
+    const empty=records.filter(a=>!a.references.length).length;
+    $("txt-coverage").textContent=n?n+" TXT · "+referenceCount+" referencias"+(empty?" · "+empty+" TXT vacíos (sin referencias detectadas o confirmadas). Revisa los artículos.":"."):"Selecciona al menos un artículo.";
     // Analizar todos los artículos del ejemplar, para mantener el diagnóstico al seleccionar una sección.
     const allPagination=P.analyze(articles);
     const indexMap=new Map(articles.map((a,i)=>[a,i]));
@@ -101,6 +104,7 @@
     $("preview-button").disabled=!valid;
     $("download-links").disabled=!prepared||!prepared.records.length||loading;
     $("download-tsv").disabled=$("download-links").disabled;
+    $("download-reference-zip").disabled=$("download-links").disabled;
     $("download-button").disabled=!valid||!partialOK||Boolean(prepared?.warnings&&!consent);
     $("download-citations-button").disabled=!valid||!partialOK||Boolean(prepared?.citationWarnings&&!consent);
   }
@@ -151,6 +155,8 @@
       const button=document.createElement("button");button.type="button";button.className="text-button";button.textContent="Editar";button.addEventListener("click",()=>edit(i));actions.append(button);
       const one=document.createElement("button");one.type="button";one.className="text-button";one.textContent="Solo este RIS";one.setAttribute("aria-label","Preparar RIS del artículo "+(i+1));
       one.addEventListener("click",()=>{articles.forEach((x,j)=>x.selected=j===i);$("select-type").value="custom";render();$("export-panel").scrollIntoView({block:"nearest"});});actions.append(one);
+      const txt=document.createElement("button");txt.type="button";txt.className="text-button";txt.textContent="TXT referencias";txt.setAttribute("aria-label","Descargar referencias TXT del artículo "+(i+1));
+      txt.addEventListener("click",()=>downloadReferenceText(a,i));actions.append(txt);
       cell(actions);body.append(row);
     }
     $("article-count").textContent=articles.length+" artículos";updateSelection();
@@ -203,6 +209,23 @@
     if($("preview-panel").hidden)showPreview();
     else{$("preview-panel").hidden=true;$("preview-button").setAttribute("aria-expanded","false");}
   });
+  function downloadBlob(data,name,type){
+    const url=URL.createObjectURL(new Blob([data],{type}));
+    const a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
+  function downloadReferenceText(a,i){
+    const name=T.fileName(a,i);
+    downloadBlob(T.text(a),name,"text/plain;charset=utf-8");
+    diag(a.references.length?"TXT de referencias preparado: "+name:"TXT vacío: no hay referencias recuperadas para este artículo.",a.references.length?"success":"warning");
+  }
+  $("download-reference-zip").addEventListener("click",()=>{
+    if($("download-reference-zip").disabled||!prepared?.records.length)return;
+    try{
+      const file=T.archive(prepared.records,activeIssue.journal);
+      downloadBlob(file.bytes,file.filename,"application/zip");
+      diag("ZIP preparado con "+file.entries.length+" listados TXT: "+file.filename,"success");
+    }catch(error){diag("No se pudo generar el ZIP: "+error.message,"error");}
+  });
   for(const [id,withCitations] of [["download-button",false],["download-citations-button",true]])$(id).addEventListener("click",()=>{
     if($(id).disabled)return;
     const file=prepareFile(withCitations);if(!file)return;
@@ -216,7 +239,7 @@
     const data=C.serialize(prepared.records,{tabulated,pagination:prepared.pagination});
     const url=URL.createObjectURL(new Blob([data],{type:"text/csv;charset=utf-8"}));
     const a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
-    diag((tabulated?"CSV tabulado experimental preparado: ":"CSV completo preparado: ")+name,"success");
+    diag((tabulated?"CSV para NEXO preparado: ":"CSV completo preparado: ")+name,"success");
   });
   for(const [id,withCitations,previewId] of [["copy-ris",false,"ris-preview"],["copy-citations",true,"citations-preview"]])$(id).addEventListener("click",async()=>{
     // Copia el archivo original con saltos CRLF, no la versión normalizada del textarea.

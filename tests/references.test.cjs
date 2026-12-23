@@ -1,0 +1,33 @@
+const assert=require("node:assert/strict");
+const T=require("../assets/js/references.js");
+const one={title:"Artículo / Áéí",language:"es",journal:"Revista",year:"2024",volume:"12",issue:"1",url:"https://example.org/article/view/7876",references:["Autor A (2020). A; B.","Autor B (2021). C con ñ."," Autor C.\n Un texto envuelto. "]};
+const none={...one,references:[]};
+assert.equal(T.text(one),"Autor A (2020). A; B.\r\nAutor B (2021). C con ñ.\r\nAutor C. Un texto envuelto.\r\n");
+assert.equal(T.text(none),"");
+assert.match(T.fileName(one),/^001_articulo-7876_Articulo-Aei_3_referencias\.txt$/);
+assert.equal(T.crc32(new TextEncoder().encode("123456789")),0xcbf43926);
+const records=Array.from({length:15},(_,i)=>({...one,url:"https://example.org/article/view/"+i,references:Array.from({length:i===14?54:40},(_,j)=>"Referencia "+(j+1)+" — edición ñ.")}));
+const pack=T.archive(records);
+assert.equal(pack.entries.length,15);
+assert.equal(pack.entries.map(x=>x.data.split("\r\n").filter(Boolean).length).reduce((a,b)=>a+b,0),614);
+const data=Buffer.from(pack.bytes);
+let pos=0;
+for(const e of pack.entries){
+ assert.equal(data.readUInt32LE(pos),0x04034b50);
+ assert.equal(data.readUInt16LE(pos+8),0);
+ const size=data.readUInt32LE(pos+18),len=data.readUInt16LE(pos+26),extra=data.readUInt16LE(pos+28);
+ const name=data.subarray(pos+30,pos+30+len).toString("utf8");
+ assert.equal(name,e.name);
+ const start=pos+30+len+extra,body=data.subarray(start,start+size);
+ assert.equal(body.toString("utf8"),e.data);
+ assert.equal(data.readUInt32LE(pos+14),T.crc32(body));
+ pos=start+size;
+}
+assert.equal(data.readUInt32LE(pos),0x02014b50);
+assert.equal(data.readUInt32LE(data.length-22),0x06054b50);
+assert.equal(data.readUInt16LE(data.length-12),15);
+assert.equal(data.readUInt32LE(data.length-6),pos);
+assert.equal(T.archive([one,none]).entries[1].data,"");
+assert.throws(()=>T.zip([{name:"../escape.txt",data:"x"}]));
+assert.throws(()=>T.zip([{name:"a.txt",data:"x"},{name:"a.txt",data:"y"}]));
+console.log("OK: TXT UTF-8/CRLF, 15 artículos y 614 referencias, ZIP CRC32 y nombres sin colisiones.");
