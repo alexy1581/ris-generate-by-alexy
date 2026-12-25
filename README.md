@@ -1,4 +1,4 @@
-# RIS GENERATE By Alexy — Etapa 3.3.2 (v3.3.2)
+# RESUME GENERATE By Jabes — Etapa 3.3.3 (v3.3.3)
 
 Herramienta gratuita y de código abierto (MIT) para preparar RIS, CSV y listados TXT de números publicados con OJS. Los ficheros se generan en el navegador.
 
@@ -7,6 +7,8 @@ Herramienta gratuita y de código abierto (MIT) para preparar RIS, CSV y listado
 - Worker: https://ris-generate-by-alexy-worker.alexy1581.workers.dev/
 
 ## Novedades
+
+- **Versión 3.3.3:** nueva identidad RESUME GENERATE By Jabes. La aplicación y el Worker conservan las mismas direcciones, configuración y funciones de exportación de la versión 3.3.2. Se conserva el aviso original de derechos de autor de la licencia MIT.
 
 - Resumen visual con tres totales separados: secciones editoriales identificadas, artículos seleccionados y referencias bibliográficas detectadas. Los avisos bibliográficos se distinguen de los avisos generales y solo condicionan el RIS con referencias.
 
@@ -20,17 +22,17 @@ Herramienta gratuita y de código abierto (MIT) para preparar RIS, CSV y listado
 - Detecta posibles casos de paginación independiente, rangos solapados y ausencia de páginas. Nunca modifica SP/EP ni inventa numeración.
 - Conserva revisión multilingüe de AB/KW, detección de DOI/URL duplicados, validación y vista previa.
 
-## Actualización del despliegue de Alexy
+## Actualización del despliegue
 
 1. Guarda una copia del repositorio actual: **Code → Download ZIP**.
 2. Descomprime el ZIP nuevo y entra a la carpeta que contiene index.html.
 3. Abre el repositorio en la rama main; **Add file → Upload files**.
-4. Sube index.html, assets, docs, tests, examples, README.md a la raíz (no el ZIP ni una carpeta envolvente). Conserva .nojekyll y LICENSE; si no existen, añádelos.
-5. Confirma el commit «Etapa 3.3.2: TXT de referencias con línea en blanco».
-6. Espera GitHub Pages (Actions) (publicación automática). Si ya ejecutas el Worker 3.2.0, no necesitas actualizarlo ni cambiar su configuración. Se incluye una copia idéntica en el ZIP completo.
+4. Sube index.html, assets, docs, tests, examples, worker y README.md a la raíz (no el ZIP ni una carpeta envolvente). Conserva .nojekyll y LICENSE; si no existen, añádelos.
+5. Confirma el commit «Etapa 3.3.3: nueva identidad RESUME GENERATE By Jabes».
+6. Espera GitHub Pages (Actions) (publicación automática). Cloudflare actualizará el Worker desde GitHub con el nuevo nombre de servicio; su configuración y lógica permanecen intactas.
 7. En Cloudflare, conserva la conexión Git a alexy1581/ris-generate-by-alexy en main, directorio worker y comando npx wrangler@latest deploy. No cambies ni desactives el rate limiter ni el flag global_fetch_strictly_public.
-8. Verifica que el endpoint Worker muestre status ready, mode public_ojs, version 3.2.0 y rateLimitReady true. Si no aparece la versión, revisa Deployments/Builds y el último commit.
-9. Abre GitHub Pages, recarga Ctrl+F5, y comprueba la versión 3.3.2.
+8. Verifica que el endpoint Worker muestre service RESUME GENERATE By Jabes, status ready, mode public_ojs, version 3.2.0 y rateLimitReady true. Si no aparece la versión, revisa Deployments/Builds y el último commit.
+9. Abre GitHub Pages, recarga Ctrl+F5, y comprueba la versión 3.3.3.
 
 Más detalles en [Instalación](docs/installation.md). El archivo wrangler.toml conserva el nombre, fecha de compatibilidad y protecciones de la etapa anterior.
 
@@ -73,4 +75,4 @@ Los tests incluidos simulan números y eventos de HTMLRewriter; no certifican ca
 
 [Instalación](docs/installation.md) · [Formato RIS](docs/ris-format.md) · [Formato CSV](docs/csv-format.md) · [Referencias TXT](docs/references-txt.md) · [Pruebas](docs/testing.md)
 
-© RIS GENERATE By Alexy. Licencia MIT.
+© RESUME GENERATE By Jabes. Licencia MIT.

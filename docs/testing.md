@@ -1,4 +1,4 @@
-# Pruebas de la etapa 3.3.2
+# Pruebas de la etapa 3.3.3
 
 Desde la raíz, con Node.js disponible:
 
@@ -17,11 +17,11 @@ La prueba de controles incluye el caso de 15 artículos de 2 secciones con 614 r
 
 Pruebas locales sin conexión: normalización y formato RIS; idioma y OAI simulado; controles simulados de selección por sección, tipo e individual, edición, CSV NEXO sin citas, TXT individual, ZIP de TXT con CRC32, RIS con citas y bloqueos; límites y rutas del Worker; proyección de secciones y bibliografía mediante eventos HTMLRewriter simulados; grupos y formato. Estas pruebas no usan credenciales NEXO ni el runtime Cloudflare.
 
-Prueba con navegador opcional: instala Playwright y su Chromium según su documentación, ejecuta node tests/browser.cjs (o CHROMIUM_PATH con navegador compatible). Simula revistas y valida controles/descargas. En la sesión de desarrollo de 3.3.2 no pudo ejecutarse porque no estaba disponible el ejecutable Chromium. Se entrega la prueba para repetirla localmente.
+Prueba con navegador opcional: instala Playwright y su Chromium según su documentación, ejecuta node tests/browser.cjs (o CHROMIUM_PATH con navegador compatible). Simula revistas y valida controles/descargas. En la sesión de desarrollo de 3.3.3 las ocho pruebas locales de Node.js pasaron; la prueba opcional de navegador no pudo ejecutarse porque faltaba el binario Chromium. Se entrega la prueba para repetirla localmente.
 
 ## Prueba de aceptación en los servicios reales
 
-1. Actualiza GitHub Pages; conserva el Worker 3.2.0. El Worker debe mostrar versión 3.2.0 y rateLimitReady:true.
+1. Actualiza GitHub Pages y el Worker desde GitHub. El Worker debe mostrar service RESUME GENERATE By Jabes, versión 3.2.0 y rateLimitReady:true.
 2. Abre https://www.innovasciencesbusiness.org/index.php/ISB/issue/view/23 . El sumario publicado muestra Editorial (1) y Artículos (5).
 3. Selecciona solo Editorial: 1 artículo seleccionado; luego deselecciona todo y marca Artículos: 5. Marca ambas: 6. Desmarca manualmente un artículo y comprueba la casilla parcial de su sección.
 4. Revisa cualquier sección no identificada en Editar. Corrige si procede.

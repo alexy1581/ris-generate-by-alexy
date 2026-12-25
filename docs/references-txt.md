@@ -1,4 +1,4 @@
-# Referencias bibliográficas en TXT (3.3.2)
+# Referencias bibliográficas en TXT (3.3.3)
 
 - En la tabla de resultados, **TXT referencias** descarga el texto de ese artículo.
 - En **Referencias bibliográficas en TXT**, **Descargar TXT por artículo (.zip)** genera un ZIP con un archivo TXT por cada artículo seleccionado. El ZIP se crea enteramente en el navegador, sin servicios ni dependencias adicionales.

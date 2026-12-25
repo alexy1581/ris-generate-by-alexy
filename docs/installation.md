@@ -1,17 +1,17 @@
-# Instalación — etapa 3.3.2
+# Instalación — etapa 3.3.3
 
 ## Actualizar el proyecto ya creado
 
 1. Descarga una copia del repositorio en https://github.com/alexy1581/ris-generate-by-alexy (Code → Download ZIP).
-2. Descarga y extrae el ZIP 3.3.2 en Windows. Entra en la carpeta hasta que veas index.html, assets y worker.
-3. Abre el repositorio, rama main, pulsa Add file → Upload files. Arrastra index.html, assets, docs, tests, examples, y README.md. Conserva .nojekyll y LICENSE. No subas el ZIP ni una carpeta envolvente.
-4. Commit changes: «Etapa 3.3.2: TXT de referencias con línea en blanco». Confirma en main.
+2. Descarga y extrae el ZIP 3.3.3 en Windows. Entra en la carpeta hasta que veas index.html, assets y worker.
+3. Abre el repositorio, rama main, pulsa Add file → Upload files. Arrastra index.html, assets, docs, tests, examples, worker y README.md. Conserva .nojekyll y LICENSE. No subas el ZIP ni una carpeta envolvente.
+4. Commit changes: «Etapa 3.3.3: nueva identidad RESUME GENERATE By Jabes». Confirma en main.
 5. En GitHub: Settings → Pages, conserva main y /(root). Actions muestra la publicación.
 6. En Cloudflare: Workers & Pages → ris-generate-by-alexy-worker → Settings → Builds, conserva repositorio alexy1581/ris-generate-by-alexy, rama main, Root directory worker, Build command vacío, Deploy command npx wrangler@latest deploy. No deshabilites builds. Verifica el despliegue en Deployments.
-7. Espera la publicación de GitHub Pages. Endpoint https://ris-generate-by-alexy-worker.alexy1581.workers.dev/ debe indicar version 3.2.0, status ready, mode public_ojs, rateLimitReady true.
-8. Abre https://alexy1581.github.io/ris-generate-by-alexy/ y pulsa Ctrl+F5; verifica Etapa 3 · v3.3.2.
+7. Espera la publicación de GitHub Pages. Endpoint https://ris-generate-by-alexy-worker.alexy1581.workers.dev/ debe indicar service RESUME GENERATE By Jabes, version 3.2.0, status ready, mode public_ojs, rateLimitReady true.
+8. Abre https://alexy1581.github.io/ris-generate-by-alexy/ y pulsa Ctrl+F5; verifica Etapa 3 · v3.3.3.
 
-**Importante:** si ya utilizas el Worker 3.2.0, esta actualización solo cambia la aplicación web. No hace falta modificar Cloudflare. Se entrega el Worker 3.2.0 idéntico en el ZIP para instalaciones completas. Conserva las protecciones.
+**Importante:** esta actualización mantiene el repositorio, GitHub Pages y la URL del Worker actuales. El Worker 3.2.0 solo cambia el nombre del servicio que muestra su respuesta de estado; se actualiza automáticamente al subir la carpeta worker al repositorio conectado. No hace falta modificar la configuración de Cloudflare. Conserva las protecciones.
 
 ## Instalación de cero (otra cuenta)
 

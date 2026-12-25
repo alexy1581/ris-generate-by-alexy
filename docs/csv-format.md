@@ -1,4 +1,4 @@
-# Exportación CSV — versión 3.3.2
+# Exportación CSV — versión 3.3.3
 
 ## Dos descargas, una fila por artículo seleccionado
 

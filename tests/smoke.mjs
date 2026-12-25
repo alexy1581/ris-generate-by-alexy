@@ -9,7 +9,11 @@ const invoke=(target,env=config,origin="https://alexy1581.github.io")=>worker.fe
     "Origin":origin,"CF-Connecting-IP":"203.0.113.1"
   }}),env);
 const health=await worker.fetch(new Request("https://ris-test.workers.dev/"),config);
-assert.equal((await health.json()).mode,"public_ojs");
+const healthData=await health.json();
+assert.equal(healthData.mode,"public_ojs");
+assert.equal(healthData.service,"RESUME GENERATE By Jabes");
+assert.equal(healthData.status,"ready");
+assert.equal(healthData.rateLimitReady,true);
 const absent=await worker.fetch(new Request("https://ris-test.workers.dev/"),{});
 assert.equal((await absent.json()).rateLimitReady,false);
 assert.equal((await invoke(base+"/issue/view/1",{})).status,503);

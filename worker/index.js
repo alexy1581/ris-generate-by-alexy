@@ -1,4 +1,4 @@
-// RIS GENERATE By Alexy — acceso público, sin lista de dominios.
+// RESUME GENERATE By Jabes — acceso público, sin lista de dominios.
 // Desplegar en Cloudflare Workers con RIS_RATE_LIMITER y global_fetch_strictly_public.
 const APP_ORIGIN = "https://alexy1581.github.io";
 const MAX_BYTES = 2_000_000;
@@ -200,7 +200,7 @@ export default {
     const url = new URL(request.url), selfHost=url.hostname;
     const rateLimitReady=typeof env.RIS_RATE_LIMITER?.limit==="function";
     if (request.method==="GET" && url.pathname==="/")
-      return answer({ok:true,service:"RIS GENERATE By Alexy",status:rateLimitReady?"ready":"configure_rate_limiter",mode:"public_ojs",version:"3.2.0",rateLimitReady});
+      return answer({ok:true,service:"RESUME GENERATE By Jabes",status:rateLimitReady?"ready":"configure_rate_limiter",mode:"public_ojs",version:"3.2.0",rateLimitReady});
     if (request.headers.get("Origin")!==APP_ORIGIN) return answer({ok:false,error:"Origen no autorizado."},403);
     if (request.method==="OPTIONS") return new Response(null,{status:204,headers:{...HEADERS,"Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"Accept"}});
     if (request.method!=="GET"||url.pathname!=="/fetch") return answer({ok:false,error:"Ruta o método no permitido."},405);
